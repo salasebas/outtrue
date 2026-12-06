@@ -1,4 +1,4 @@
-import { classStrings, tokensOf, variantsOf } from "../lib/classes.ts";
+import { propClassStrings, tokensOf, variantsOf } from "../lib/classes.ts";
 import { importedFrom } from "../lib/paths.ts";
 import { ratcheted } from "../lib/ratchet.ts";
 
@@ -42,9 +42,7 @@ export const noReachInSelectors = ratcheted<{
           if (!(source && classProp)) {
             return;
           }
-          for (const { node: origin, text } of classStrings(
-            classProp.value?.node,
-          )) {
+          for (const { node: origin, text } of propClassStrings(classProp)) {
             for (const token of tokensOf(text)) {
               if (variantsOf(token).some(reachesIn)) {
                 report({

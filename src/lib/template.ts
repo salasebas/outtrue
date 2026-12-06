@@ -4,7 +4,13 @@ import { type Visitor } from "./ratchet.ts";
 /** A prop's value: `text` when written as a plain string, `expression` when written as code. */
 export type PropValue =
   | { readonly kind: "expression"; readonly node: Node }
-  | { readonly kind: "text"; readonly node: Node; readonly text: string };
+  | {
+      readonly kind: "text";
+      readonly node: Node;
+      /** Where the text sits in the file. Undefined when a fix cannot write it back as is, such as `a&amp;b`. */
+      readonly range: readonly [number, number] | undefined;
+      readonly text: string;
+    };
 
 export interface Prop {
   readonly isClass: boolean;

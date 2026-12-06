@@ -1,5 +1,5 @@
 import {
-  classStrings,
+  propClassStrings,
   PLACEMENT_ROOTS,
   tokensOf,
   utilityOf,
@@ -67,7 +67,7 @@ export const layoutOnlyClassName = ratcheted<{
             ...allowed,
             ...(allowedFor.get(element.name) ?? []),
           ];
-          const restyles = classStrings(classProp.value?.node)
+          const restyles = propClassStrings(classProp)
             .flatMap(({ text }) => tokensOf(text))
             .filter((token) => {
               const utility = utilityOf(token);

@@ -10,13 +10,14 @@ import { type Fixer, type Visitor } from "./ratchet.ts";
 import { type Prop, type Template } from "./template.ts";
 
 export interface ClassString {
-  locked?: boolean;
   node: Node;
+  /** Where the text sits in the file, when a fix can write there. */
+  range: readonly [number, number] | undefined;
   text: string;
 }
 
 function lock(strings: ClassString[]): ClassString[] {
-  return strings.map((string) => ({ ...string, locked: true }));
+  return strings.map((string) => ({ ...string, range: undefined }));
 }
 
 export const CLASS_FUNCTIONS = ["cn", "cva", "clsx", "twMerge"];
@@ -84,13 +85,17 @@ export function classStrings(
   }
   switch (node.type) {
     case "Literal": {
-      return typeof node.value === "string" ? [{ node, text: node.value }] : [];
+      return typeof node.value === "string"
+        ? [{ node, range: innerRange(node, node.value), text: node.value }]
+        : [];
     }
     case "TemplateLiteral": {
       return [
         ...(node.quasis ?? []).flatMap((quasi) => {
           const cooked = cookedOf(quasi);
-          return cooked ? [{ node: quasi, text: cooked }] : [];
+          return cooked
+            ? [{ node: quasi, range: undefined, text: cooked }]
+            : [];
         }),
         ...(node.expressions ?? []).flatMap(each),
       ];
@@ -129,6 +134,15 @@ export function classStrings(
       return [];
     }
   }
+}
+
+export function propClassStrings(
+  { value }: Prop,
+  constants?: Map<string, Node>,
+): ClassString[] {
+  return value?.kind === "text"
+    ? [{ node: value.node, range: value.range, text: value.text }]
+    : classStrings(value?.node, constants);
 }
 
 export function variantsOf(token: string) {
@@ -173,10 +187,9 @@ export function tokensOf(text: string) {
 }
 
 export function tokenFix(
-  { locked, node, text }: ClassString,
+  { range: inner, text }: ClassString,
   edits: Record<string, string>,
 ) {
-  const inner = locked ? undefined : innerRange(node, text);
   const found = [...text.matchAll(/\S+/g)].filter(([token]) =>
     Object.hasOwn(edits, token),
   );
@@ -222,7 +235,7 @@ export function classSites(
     ...template.visitor({
       prop(prop) {
         if (prop.isClass) {
-          inspect(classStrings(prop.value?.node, constants), prop);
+          inspect(propClassStrings(prop, constants), prop);
         }
       },
     }),

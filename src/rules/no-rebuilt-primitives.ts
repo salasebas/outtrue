@@ -1,4 +1,4 @@
-import { classStrings, tokensOf, utilityOf } from "../lib/classes.ts";
+import { propClassStrings, tokensOf, utilityOf } from "../lib/classes.ts";
 import { isUnder, primitivesByName } from "../lib/paths.ts";
 import { ratcheted, type Visitor } from "../lib/ratchet.ts";
 import { textProp } from "../lib/template.ts";
@@ -85,7 +85,7 @@ export const noRebuiltPrimitives = ratcheted<{
           return;
         }
         const utilities = new Set(
-          classStrings(classProp.value?.node).flatMap(({ text }) =>
+          propClassStrings(classProp).flatMap(({ text }) =>
             tokensOf(text).map(utilityOf),
           ),
         );

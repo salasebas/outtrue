@@ -214,15 +214,10 @@ export const noRawValues = ratcheted<{
         }
       }
     });
-    const reportColor = (node: Node | undefined, paints = true) => {
-      if (
-        node?.type === "Literal" &&
-        typeof node.value === "string" &&
-        COLOR.test(node.value) &&
-        (paints || !NUMBER_SIGN.test(node.value))
-      ) {
+    const reportColor = (text: string, node: Node, paints = true) => {
+      if (COLOR.test(text) && (paints || !NUMBER_SIGN.test(text))) {
         report({
-          message: `${node.value} is a hardcoded color. Use a color token: a class, currentColor or a CSS variable.`,
+          message: `${text} is a hardcoded color. Use a color token: a class, currentColor or a CSS variable.`,
           node,
         });
       }
@@ -241,7 +236,7 @@ export const noRawValues = ratcheted<{
               continue;
             }
             if (value?.kind === "text") {
-              reportColor(value.node, COLOR_ATTRIBUTES.has(name));
+              reportColor(value.text, value.node, COLOR_ATTRIBUTES.has(name));
             }
             if (
               name === "style" &&
@@ -249,7 +244,13 @@ export const noRawValues = ratcheted<{
               value.node.type === "ObjectExpression"
             ) {
               for (const property of value.node.properties ?? []) {
-                reportColor(valueNode(property));
+                const held = valueNode(property);
+                if (
+                  held?.type === "Literal" &&
+                  typeof held.value === "string"
+                ) {
+                  reportColor(held.value, held);
+                }
               }
             }
           }

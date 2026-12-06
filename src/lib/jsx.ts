@@ -1,4 +1,10 @@
-import { CLASS_ATTRIBUTES, nameOf, type Node, valueNode } from "./ast.ts";
+import {
+  CLASS_ATTRIBUTES,
+  innerRange,
+  nameOf,
+  type Node,
+  valueNode,
+} from "./ast.ts";
 import {
   type Child,
   type Prop,
@@ -35,7 +41,12 @@ function nameText(node: Node | undefined): string {
 function valueOf(attribute: Node): PropValue | undefined {
   const held = valueNode(attribute);
   if (held?.type === "Literal" && typeof held.value === "string") {
-    return { kind: "text", node: held, text: held.value };
+    return {
+      kind: "text",
+      node: held,
+      range: innerRange(held, held.value),
+      text: held.value,
+    };
   }
   const expression =
     held?.type === "JSXExpressionContainer" ? held.expression : held;

@@ -8,10 +8,12 @@ const INTERACTIVE = new Set(["a", "button", "summary"]);
 function isSilent(element: TemplateElement) {
   const hidden = element.props.find((prop) => prop.name === "aria-hidden");
   if (hidden) {
-    const value = hidden.value?.node;
+    const { value } = hidden;
     const exposed =
-      value?.type === "Literal" &&
-      (value.value === false || value.value === "false");
+      value?.kind === "text"
+        ? value.text === "false"
+        : value?.node.type === "Literal" &&
+          (value.node.value === false || value.node.value === "false");
     if (!exposed) {
       return true;
     }
@@ -20,11 +22,14 @@ function isSilent(element: TemplateElement) {
   return typeof as === "string" && !INTERACTIVE.has(as);
 }
 
-function isEmpty(prop: Prop) {
-  const value = prop.value?.node;
-  if (value === undefined) {
+function isEmpty({ value: held }: Prop) {
+  if (held === undefined) {
     return true;
   }
+  if (held.kind === "text") {
+    return held.text.trim() === "";
+  }
+  const value = held.node;
   if (value.type === "Literal") {
     return typeof value.value !== "string" || value.value.trim() === "";
   }
