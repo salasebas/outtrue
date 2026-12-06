@@ -2,12 +2,12 @@ import {
   cookedOf,
   declarationsOf,
   innerRange,
-  isClassAttribute,
   nameOf,
   type Node,
   valueNode,
 } from "./ast.ts";
 import { type Fixer, type Visitor } from "./ratchet.ts";
+import { type Prop, type Template } from "./template.ts";
 
 export interface ClassString {
   locked?: boolean;
@@ -95,7 +95,6 @@ export function classStrings(
         ...(node.expressions ?? []).flatMap(each),
       ];
     }
-    case "JSXExpressionContainer":
     case "TSAsExpression":
     case "TSSatisfiesExpression": {
       return each(node.expression);
@@ -209,13 +208,10 @@ export function tokenFix(
     fixer.replaceTextRange([inner[0] + from, inner[0] + to], replaced);
 }
 
-export function classAttribute(opening: Node) {
-  return (opening.attributes ?? []).find(isClassAttribute);
-}
-
 export function classSites(
+  template: Template,
   functions: string[],
-  inspect: (strings: ClassString[], attribute: Node | undefined) => void,
+  inspect: (strings: ClassString[], prop: Prop | undefined) => void,
 ): Visitor {
   const classFunctions = new Set(functions);
   let constants = new Map<string, Node>();
@@ -223,23 +219,25 @@ export function classSites(
     node?.type === "CallExpression" &&
     classFunctions.has(nameOf(node.callee) ?? "");
   return {
+    ...template.visitor({
+      prop(prop) {
+        if (prop.isClass) {
+          inspect(classStrings(prop.value?.node, constants), prop);
+        }
+      },
+    }),
     CallExpression(node: Node) {
       if (!isClassCall(node)) {
         return;
       }
       let current = node.parent;
       while (current) {
-        if (isClassAttribute(current) || isClassCall(current)) {
+        if (template.isClassProp(current) || isClassCall(current)) {
           return;
         }
         current = current.parent;
       }
       inspect(classStrings(node, constants), undefined);
-    },
-    JSXAttribute(node: Node) {
-      if (isClassAttribute(node)) {
-        inspect(classStrings(valueNode(node), constants), node);
-      }
     },
     Program(program: Node) {
       constants = moduleConstants(program);

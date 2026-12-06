@@ -2,6 +2,7 @@ import type { Rule } from "eslint";
 
 import { type Node } from "./ast.ts";
 import { silencer, type Source } from "./directives.ts";
+import { jsx } from "./jsx.ts";
 import {
   ALIAS,
   type Alias,
@@ -14,6 +15,7 @@ import {
   sourceFolder,
   unreadAlias,
 } from "./paths.ts";
+import { type Template } from "./template.ts";
 
 interface Edit {
   range: [number, number];
@@ -51,6 +53,7 @@ export interface Project {
   localFolder: (entry: string) => string;
   root: string;
   source: (folder: string) => string;
+  template: Template;
 }
 
 export type Visitor = Record<string, (node: Node) => void>;
@@ -110,6 +113,7 @@ function resolve(context: Context, home: string | undefined) {
       localFolder: (entry: string) => local(folderOf(entry, alias)),
       root,
       source,
+      template: jsx,
     },
   };
 }

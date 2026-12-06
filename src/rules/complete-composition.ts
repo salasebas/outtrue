@@ -1,21 +1,14 @@
-import {
-  elementName,
-  elementOf,
-  nameOf,
-  type Node,
-  rootOf,
-} from "../lib/ast.ts";
+import { nameOf, type Node } from "../lib/ast.ts";
 import { importedFrom } from "../lib/paths.ts";
 import { ratcheted } from "../lib/ratchet.ts";
+import { type TemplateElement } from "../lib/template.ts";
 
 type Part = string | string[];
 
 interface Composition {
+  element: TemplateElement;
   missing: Part[];
-  name: string;
-  node: Node;
   opaque: boolean;
-  opening: Node;
 }
 
 function isChildrenExpression(node: Node | undefined) {
@@ -23,6 +16,20 @@ function isChildrenExpression(node: Node | undefined) {
     (node?.type === "Identifier" && nameOf(node) === "children") ||
     (node?.type === "MemberExpression" && nameOf(node.property) === "children")
   );
+}
+
+function hidesParts(element: TemplateElement, family: Set<string>) {
+  return element.children().some((child) => {
+    if (child.kind === "element") {
+      const { name } = child.element;
+      return name[0] !== name[0]?.toLowerCase() && !family.has(name);
+    }
+    return (
+      child.kind === "expression" &&
+      (child.expression.type === "Identifier" ||
+        child.expression.type === "MemberExpression")
+    );
+  });
 }
 
 export const completeComposition = ratcheted<{
@@ -44,80 +51,62 @@ export const completeComposition = ratcheted<{
       type: "object",
     },
   },
-  (file, { parts = {}, primitives }, report, { alias }) => {
+  (file, { parts = {}, primitives }, report, { alias, template }) => {
     const open: Composition[] = [];
     const { collect, sources } = importedFrom(primitives, file, alias);
     return {
       ImportDeclaration: collect,
-      JSXElement(node: Node) {
-        const opening = node.openingElement;
-        const name = opening ? elementName(elementOf(opening)) : "";
-        for (const composition of open) {
-          composition.missing = composition.missing.filter(
-            (part) => !(Array.isArray(part) ? part : [part]).includes(name),
-          );
+      ...template.visitor({
+        element(element) {
+          for (const composition of open) {
+            composition.missing = composition.missing.filter(
+              (part) =>
+                !(Array.isArray(part) ? part : [part]).includes(element.name),
+            );
+          }
+          const required = parts[element.name];
+          if (required && sources.has(element.root ?? "")) {
+            open.push({
+              element,
+              missing: [...required],
+              opaque: element.spread,
+            });
+          }
+        },
+        elementExit(element) {
+          const composition = open.at(-1);
+          if (composition?.element.node !== element.node) {
+            return;
+          }
+          open.pop();
+          const { missing, opaque } = composition;
           const family = new Set([
-            composition.name,
-            ...(parts[composition.name] ?? []).flat(),
+            element.name,
+            ...(parts[element.name] ?? []).flat(),
           ]);
           if (
-            node.parent === composition.node &&
-            name[0] !== name[0]?.toLowerCase() &&
-            !family.has(name)
+            opaque ||
+            missing.length === 0 ||
+            hidesParts(composition.element, family)
           ) {
-            composition.opaque = true;
+            return;
           }
-        }
-        const required = parts[name];
-        if (
-          opening &&
-          required &&
-          sources.has(rootOf(elementOf(opening)) ?? "")
-        ) {
-          open.push({
-            missing: [...required],
-            name,
-            node,
-            opaque: false,
-            opening,
+          const listed = missing
+            .map((part) => (Array.isArray(part) ? part.join(" or ") : part))
+            .join(", ");
+          report({
+            message: `<${element.name}> is missing ${listed}. Use every required part, as in the component's full example.`,
+            node: element.node,
           });
-        }
-      },
-      "JSXElement:exit"(node: Node) {
-        const composition = open.at(-1);
-        if (composition?.node !== node) {
-          return;
-        }
-        open.pop();
-        if (composition.opaque || composition.missing.length === 0) {
-          return;
-        }
-        const listed = composition.missing
-          .map((part) => (Array.isArray(part) ? part.join(" or ") : part))
-          .join(", ");
-        report({
-          message: `<${composition.name}> is missing ${listed}. Use every required part, as in the component's full example.`,
-          node: composition.opening,
-        });
-      },
-      JSXExpressionContainer(node: Node) {
-        for (const composition of open) {
-          if (
-            isChildrenExpression(node.expression) ||
-            (node.parent === composition.node &&
-              (node.expression?.type === "Identifier" ||
-                node.expression?.type === "MemberExpression"))
-          ) {
-            composition.opaque = true;
+        },
+        expression(expression) {
+          if (isChildrenExpression(expression)) {
+            for (const composition of open) {
+              composition.opaque = true;
+            }
           }
-        }
-      },
-      JSXSpreadAttribute(node: Node) {
-        const composition = open.at(-1);
-        if (composition && node.parent === composition.opening) {
-          composition.opaque = true;
-        }
-      },
+        },
+      }),
     };
   },
   { primitives: "design-system/components" },

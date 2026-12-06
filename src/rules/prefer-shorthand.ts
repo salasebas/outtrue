@@ -87,8 +87,9 @@ export const preferShorthand = ratcheted<{
     _file,
     { dvh = true, functions = CLASS_FUNCTIONS, square = true, zIndex = true },
     report,
+    { template },
   ) =>
-    classSites(functions, (strings) => {
+    classSites(template, functions, (strings) => {
       for (const string of strings) {
         for (const { edits, message } of shorthands(string.text, {
           dvh,

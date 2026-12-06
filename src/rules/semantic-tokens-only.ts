@@ -28,6 +28,7 @@ export const semanticTokensOnly = ratcheted<{
     file,
     { functions = CLASS_FUNCTIONS, primitives, scales = PALETTE, suggest = {} },
     report,
+    { template },
   ): Visitor => {
     if (isUnder(file, primitives)) {
       return {};
@@ -35,7 +36,7 @@ export const semanticTokensOnly = ratcheted<{
     const raw = new RegExp(
       `^(?:${COLOR_ROOTS})-(?:${scales.join("|")})-\\d{1,4}(?:/.+)?$`,
     );
-    return classSites(functions, (strings) => {
+    return classSites(template, functions, (strings) => {
       for (const string of strings) {
         const { node } = string;
         for (const token of tokensOf(string.text)) {

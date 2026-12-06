@@ -1,26 +1,14 @@
-import {
-  attributeName,
-  cookedOf,
-  elementName,
-  elementOf,
-  type Node,
-  rootOf,
-  stringAttribute,
-  valueNode,
-} from "../lib/ast.ts";
+import { cookedOf } from "../lib/ast.ts";
 import { importedFrom } from "../lib/paths.ts";
 import { ratcheted } from "../lib/ratchet.ts";
+import { type Prop, type TemplateElement, textProp } from "../lib/template.ts";
 
 const INTERACTIVE = new Set(["a", "button", "summary"]);
 
-function isSilent(opening: Node) {
-  const hidden = (opening.attributes ?? []).find(
-    (attribute) => attributeName(attribute) === "aria-hidden",
-  );
+function isSilent(element: TemplateElement) {
+  const hidden = element.props.find((prop) => prop.name === "aria-hidden");
   if (hidden) {
-    const held = valueNode(hidden);
-    const value =
-      held?.type === "JSXExpressionContainer" ? held.expression : held;
+    const value = hidden.value?.node;
     const exposed =
       value?.type === "Literal" &&
       (value.value === false || value.value === "false");
@@ -28,15 +16,13 @@ function isSilent(opening: Node) {
       return true;
     }
   }
-  const as = stringAttribute(opening, "as");
+  const as = textProp(element, "as");
   return typeof as === "string" && !INTERACTIVE.has(as);
 }
 
-function isEmpty(attribute: Node) {
-  const held = valueNode(attribute);
-  const value =
-    held?.type === "JSXExpressionContainer" ? held.expression : held;
-  if (value === undefined || value === null) {
+function isEmpty(prop: Prop) {
+  const value = prop.value?.node;
+  if (value === undefined) {
     return true;
   }
   if (value.type === "Literal") {
@@ -79,58 +65,47 @@ export const iconButtonLabel = ratcheted<{
       ],
     },
     report,
-    { alias },
+    { alias, template },
   ) => {
     const icon = new RegExp(icons);
     const { collect, sources } = importedFrom(libraries, file, alias);
-    const isIcon = (element: Node | undefined) =>
-      icon.test(elementName(element)) || sources.has(rootOf(element) ?? "");
+    const isIcon = (element: TemplateElement) =>
+      icon.test(element.name) || sources.has(element.root ?? "");
     return {
       ImportDeclaration: collect,
-      JSXElement(node: Node) {
-        const opening = node.openingElement;
-        const name = opening ? elementName(elementOf(opening)) : "";
-        if (!(opening && components.includes(name)) || isSilent(opening)) {
-          return;
-        }
-        const attributes = opening.attributes ?? [];
-        const given = attributes.filter((attribute) =>
-          labels.includes(attributeName(attribute) ?? ""),
-        );
-        if (
-          attributes.some(
-            (attribute) => attribute.type === "JSXSpreadAttribute",
-          ) ||
-          given.some((attribute) => !isEmpty(attribute))
-        ) {
-          return;
-        }
-        const content = (node.children ?? []).filter(
-          (child) =>
-            !(
-              child.type === "JSXText" &&
-              typeof child.value === "string" &&
-              child.value.trim() === ""
-            ),
-        );
-        const iconOnly =
-          content.length > 0 &&
-          content.every(
-            (child) =>
-              child.type === "JSXElement" &&
-              child.openingElement !== undefined &&
-              isIcon(elementOf(child.openingElement)),
+      ...template.visitor({
+        element(element) {
+          const { name } = element;
+          if (!components.includes(name) || isSilent(element)) {
+            return;
+          }
+          const given = element.props.filter((prop) =>
+            labels.includes(prop.name ?? ""),
           );
-        if (iconOnly) {
-          report({
-            message:
-              given.length > 0
-                ? `<${name}> holds only an icon and its ${attributeName(given[0]) ?? "label"} is empty, so a screen reader has nothing to announce. Write the action in the aria-label.`
-                : `<${name}> holds only an icon, so a screen reader has nothing to announce. Add an aria-label that names the action.`,
-            node: opening,
-          });
-        }
-      },
+          if (element.spread || given.some((prop) => !isEmpty(prop))) {
+            return;
+          }
+          const content = element
+            .children()
+            .filter(
+              (child) => !(child.kind === "text" && child.text.trim() === ""),
+            );
+          const iconOnly =
+            content.length > 0 &&
+            content.every(
+              (child) => child.kind === "element" && isIcon(child.element),
+            );
+          if (iconOnly) {
+            report({
+              message:
+                given.length > 0
+                  ? `<${name}> holds only an icon and its ${given[0]?.name ?? "label"} is empty, so a screen reader has nothing to announce. Write the action in the aria-label.`
+                  : `<${name}> holds only an icon, so a screen reader has nothing to announce. Add an aria-label that names the action.`,
+              node: element.node,
+            });
+          }
+        },
+      }),
     };
   },
 );

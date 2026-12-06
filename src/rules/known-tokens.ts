@@ -90,7 +90,7 @@ export const knownTokens = ratcheted<{
       theme = ["src/app/globals.css"],
     },
     report,
-    { root: cwd },
+    { root: cwd, template },
   ) => {
     const scales = themeScales(cwd, theme, defaults);
     if (scales.size === 0) {
@@ -99,7 +99,7 @@ export const knownTokens = ratcheted<{
     const token = new RegExp(
       `^(?:${COLOR_ROOTS})-(${[...scales.keys()].join("|")})-(\\d{1,4})(?:/.+)?$`,
     );
-    return classSites(functions, (strings) => {
+    return classSites(template, functions, (strings) => {
       for (const { node, text } of strings) {
         for (const written of tokensOf(text)) {
           const [, scale = "", step = ""] =

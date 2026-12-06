@@ -68,36 +68,7 @@ export function declarationsOf(program: Node) {
   );
 }
 
-export function attributeName(node: Node | undefined) {
-  return typeof node?.name === "object" ? nameOf(node.name) : null;
-}
-
 export const CLASS_ATTRIBUTES = new Set(["class", "className"]);
-
-export function isClassAttribute(node: Node | undefined) {
-  return (
-    node?.type === "JSXAttribute" &&
-    CLASS_ATTRIBUTES.has(attributeName(node) ?? "")
-  );
-}
-
-export function elementOf(opening: Node) {
-  return typeof opening.name === "object" ? opening.name : undefined;
-}
-
-export function rootOf(node: Node | undefined): string | null {
-  if (node?.type === "JSXMemberExpression") {
-    return rootOf(node.object);
-  }
-  return nameOf(node);
-}
-
-export function elementName(node: Node | undefined): string {
-  if (node?.type === "JSXMemberExpression") {
-    return `${elementName(node.object)}.${nameOf(node.property) ?? ""}`;
-  }
-  return nameOf(node) ?? "";
-}
 
 const TYPE_WRAPPERS = new Set([
   "TSIntersectionType",
@@ -138,17 +109,6 @@ export function isPropsMember(member: Node) {
     FUNCTIONS.has(owner.type) &&
     owner.params?.[0] === parameter
   );
-}
-
-export function stringAttribute(opening: Node, name: string) {
-  const attribute = (opening.attributes ?? []).find(
-    (candidate) =>
-      candidate.type === "JSXAttribute" && attributeName(candidate) === name,
-  );
-  const value = valueNode(attribute);
-  return value?.type === "Literal" && typeof value.value === "string"
-    ? value.value
-    : null;
 }
 
 export function innerRange(node: Node, text: string) {

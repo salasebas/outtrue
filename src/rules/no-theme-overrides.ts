@@ -85,11 +85,12 @@ export const noThemeOverrides = ratcheted<{
       variants = ["dark"],
     },
     report,
+    { template },
   ): Visitor => {
     if (isUnder(file, primitives)) {
       return {};
     }
-    return classSites(functions, (strings) => {
+    return classSites(template, functions, (strings) => {
       for (const { node, text } of strings) {
         for (const token of tokensOf(text)) {
           const theme = variantsOf(token).find((variant) =>

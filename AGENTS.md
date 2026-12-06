@@ -35,6 +35,7 @@ CI runs all five on every pull request and on `main`.
 - `src/rules/<rule>.ts` holds one rule and `src/rules/<rule>.test.ts` its tests.
 - `src/lib/ratchet.ts` exports `ratcheted`, which every rule is built with. It adds the `baseline` option, fills `primitives`, `alias` and `functions` from `settings["design-system"]`, resolves folders from the nearest `package.json` and reports a primitives folder that does not exist. `src/lib/directives.ts` tells it which reports a disable comment silences in the linter it runs in. Oxlint reads `oxlint-disable` and `eslint-disable`, ESLint only `eslint-disable`.
 - `src/lib/classes.ts` finds class strings in `className` and `class`, in `cn`, `cva`, `clsx` and `twMerge` calls and in module constants, and splits a class into its variant and utility. `src/lib/ast.ts` has the node helpers and `src/lib/paths.ts` the import and folder ones.
+- `src/lib/template.ts` is the layer a rule reads markup through: an element's name, props, class prop and children, from the `template` that `ratcheted` hands each rule. A rule never visits JSX nodes itself. `src/lib/jsx.ts` is the only reader today, and a Svelte or Vue reader goes next to it.
 - `configs/` holds `base`, `recommended` and `all`. A test fails when `all.json` does not turn on every rule.
 - `src/lib/baseline.ts` exports `withBaseline`, the helper for `oxlint.config.ts` that `src/plugin.ts` re-exports.
 - `baseline.mjs` is the `outtrue-baseline` binary, which turns Oxlint's JSON output into the per-file counts the `baseline` option takes.

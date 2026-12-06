@@ -1,10 +1,4 @@
-import {
-  attributeName,
-  elementName,
-  elementOf,
-  innerRange,
-  type Node,
-} from "../lib/ast.ts";
+import { innerRange, type Node } from "../lib/ast.ts";
 import { ratcheted } from "../lib/ratchet.ts";
 
 export const noDeprecated = ratcheted<{
@@ -17,7 +11,12 @@ export const noDeprecated = ratcheted<{
     imports: { additionalProperties: { type: "string" }, type: "object" },
     props: { additionalProperties: { type: "string" }, type: "object" },
   },
-  (_file, { components = {}, imports = {}, props = {} }, report) => ({
+  (
+    _file,
+    { components = {}, imports = {}, props = {} },
+    report,
+    { template },
+  ) => ({
     ImportDeclaration(node: Node) {
       const { source } = node;
       const from = source?.value;
@@ -34,25 +33,25 @@ export const noDeprecated = ratcheted<{
         node: source,
       });
     },
-    JSXOpeningElement(node: Node) {
-      const name = elementName(elementOf(node));
-      const component = components[name];
-      if (component) {
-        report({
-          message: `<${name}> is deprecated. Use ${component}.`,
-          node,
-        });
-      }
-      for (const attribute of node.attributes ?? []) {
-        const prop = attributeName(attribute);
-        const replacement = prop ? props[`${name}.${prop}`] : null;
-        if (replacement) {
+    ...template.visitor({
+      element({ name, node, props: given }) {
+        const component = components[name];
+        if (component) {
           report({
-            message: `${prop} on <${name}> is deprecated. Use ${replacement}.`,
-            node: attribute,
+            message: `<${name}> is deprecated. Use ${component}.`,
+            node,
           });
         }
-      }
-    },
+        for (const prop of given) {
+          const replacement = prop.name ? props[`${name}.${prop.name}`] : null;
+          if (replacement) {
+            report({
+              message: `${prop.name} on <${name}> is deprecated. Use ${replacement}.`,
+              node: prop.node,
+            });
+          }
+        }
+      },
+    }),
   }),
 );

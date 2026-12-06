@@ -1,13 +1,4 @@
 import {
-  attributeName,
-  elementName,
-  elementOf,
-  type Node,
-  rootOf,
-  valueNode,
-} from "../lib/ast.ts";
-import {
-  classAttribute,
   classStrings,
   PLACEMENT_ROOTS,
   tokensOf,
@@ -49,7 +40,12 @@ export const layoutOnlyClassName = ratcheted<{
       type: "object",
     },
   },
-  (file, { allow = [], allowFor = {}, primitives }, report, { alias }) => {
+  (
+    file,
+    { allow = [], allowFor = {}, primitives },
+    report,
+    { alias, template },
+  ) => {
     const allowed = allow.map((pattern) => new RegExp(pattern));
     const allowedFor = new Map(
       Object.entries(allowFor).map(([name, patterns]) => [
@@ -60,40 +56,41 @@ export const layoutOnlyClassName = ratcheted<{
     const { collect, sources } = importedFrom(primitives, file, alias);
     return {
       ImportDeclaration: collect,
-      JSXOpeningElement(node: Node) {
-        const element = elementOf(node);
-        const source = sources.get(rootOf(element) ?? "");
-        const attribute = classAttribute(node);
-        if (!(source && attribute)) {
-          return;
-        }
-        const permitted = [
-          ...allowed,
-          ...(allowedFor.get(elementName(element)) ?? []),
-        ];
-        const restyles = classStrings(valueNode(attribute))
-          .flatMap(({ text }) => tokensOf(text))
-          .filter((token) => {
-            const utility = utilityOf(token);
-            return !(
-              LAYOUT.test(utility) ||
-              permitted.some(
-                (pattern) => pattern.test(utility) || pattern.test(token),
-              )
-            );
+      ...template.visitor({
+        element(element) {
+          const source = sources.get(element.root ?? "");
+          const { classProp } = element;
+          if (!(source && classProp)) {
+            return;
+          }
+          const permitted = [
+            ...allowed,
+            ...(allowedFor.get(element.name) ?? []),
+          ];
+          const restyles = classStrings(classProp.value?.node)
+            .flatMap(({ text }) => tokensOf(text))
+            .filter((token) => {
+              const utility = utilityOf(token);
+              return !(
+                LAYOUT.test(utility) ||
+                permitted.some(
+                  (pattern) => pattern.test(utility) || pattern.test(token),
+                )
+              );
+            });
+          if (restyles.length === 0) {
+            return;
+          }
+          const listed = restyles.slice(0, 3).join(", ");
+          const rest =
+            restyles.length > 3 ? ` and ${restyles.length - 3} more` : "";
+          const verb = restyles.length === 1 ? "restyles" : "restyle";
+          report({
+            message: `${classProp.name} on <${element.name}> can only place it or arrange its children: margin, size, position and flex or grid layout. ${listed}${rest} ${verb} the component. Use a prop, or add a variant in ${source}.`,
+            node: classProp.node,
           });
-        if (restyles.length === 0) {
-          return;
-        }
-        const listed = restyles.slice(0, 3).join(", ");
-        const rest =
-          restyles.length > 3 ? ` and ${restyles.length - 3} more` : "";
-        const verb = restyles.length === 1 ? "restyles" : "restyle";
-        report({
-          message: `${attributeName(attribute)} on <${elementName(element)}> can only place it or arrange its children: margin, size, position and flex or grid layout. ${listed}${rest} ${verb} the component. Use a prop, or add a variant in ${source}.`,
-          node: attribute,
-        });
-      },
+        },
+      }),
     };
   },
   { primitives: "design-system/components" },
