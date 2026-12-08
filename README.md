@@ -161,29 +161,35 @@ The rules also read the markup of a `.svelte` file. They do so under ESLint with
 npm i -D svelte-eslint-parser
 ```
 
-Add a config for `.svelte` files to `eslint.config.mjs`:
+Give `defineConfig` in `eslint.config.mjs` a second config, for `.svelte` files:
 
 ```js
 import svelteParser from "svelte-eslint-parser";
 
-const svelte = {
-  files: ["**/*.svelte"],
-  languageOptions: {
-    parser: svelteParser,
-    parserOptions: { parser },
+export default defineConfig(
+  {
+    files: ["**/*.{js,jsx,ts,tsx}"],
+    // the config above
   },
-  plugins: { "design-system": outtrue },
-  rules: outtrue.configs.recommended.rules,
-  settings: {
-    "design-system": {
-      alias: { "$lib/": "src/lib/" },
-      primitives: "src/lib/components/ui",
+  {
+    files: ["**/*.svelte"],
+    languageOptions: {
+      parser: svelteParser,
+      parserOptions: { parser },
+    },
+    plugins: { "design-system": outtrue },
+    rules: outtrue.configs.recommended.rules,
+    settings: {
+      "design-system": {
+        alias: { "$lib/": "src/lib/" },
+        primitives: "src/lib/components/ui",
+      },
     },
   },
-};
+);
 ```
 
-The class rules read `class="..."`, `class={...}` and `class:name`. `eslint --fix` rewrites a class written as plain text or as a string in code. A value that mixes text and code, such as `class="px-2 {size}"`, is reported and not fixed, and so is a `class:` directive. A `.svelte` file in the `primitives` folder counts as a primitive. The rules that read the props of a primitive, such as `classname-passthrough` and `closed-variants`, read React components and report nothing in a `.svelte` file.
+The class rules read `class="..."`, `class={...}` and `class:name`. `eslint --fix` rewrites a class written as plain text or as a string in code. A value that mixes text and code, such as `class="px-2 {size}"`, is reported and not fixed, and so is a `class:` directive. In a mixed value the rules read only the classes written whole, so `mt-{size}` is left alone. A `.svelte` file in the `primitives` folder counts as a primitive. `closed-variants` and `no-boolean-variants` read the prop types in its `<script lang="ts">`, as they do in a `.tsx` file. `classname-passthrough` reads the props a function takes, so it does not check a `.svelte` component.
 
 Releases are listed in [CHANGELOG.md](CHANGELOG.md).
 

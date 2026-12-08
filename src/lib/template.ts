@@ -22,6 +22,8 @@ export interface Prop {
 }
 
 export type Child =
+  /** A component the code picks while it runs, such as `<svelte:component this={Part}>`, so the markup does not name it. */
+  | { readonly kind: "component" }
   | { readonly element: TemplateElement; readonly kind: "element" }
   | { readonly expression: Node; readonly kind: "expression" }
   | { readonly kind: "other" }

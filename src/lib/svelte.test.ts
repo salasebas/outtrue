@@ -117,10 +117,28 @@ test("follows an import in the script block to the primitives folder", () => {
   ]);
 });
 
+test("reads only the classes a mixed value writes whole", () => {
+  const page = [
+    '<script lang="ts">',
+    '  import { Button } from "$lib/components/ui/button";',
+    "  let { large, tone } = $props();",
+    "</script>",
+    "",
+    "<Button class=\"mt-{large ? '4' : '2'}\">Save</Button>",
+    "<Button class=\"bg-red-500 {large ? 'rounded-none' : 'mx-2'} border-{tone}-500\">Save</Button>",
+    "",
+  ].join("\n");
+
+  expect(lintSvelte("layout-only-classname", { [PAGE]: page })).toStrictEqual([
+    `${PAGE} ${place(page, 'class="bg-red-500')} class on <Button> can only place it or arrange its children: margin, size, position and flex or grid layout. bg-red-500, rounded-none restyle the component. Use a prop, or add a variant in $lib/components/ui/button.`,
+  ]);
+});
+
 test("finds the primitives a Svelte file holds", () => {
   const page = [
     '<div class="fixed inset-0">',
     '  <button type="button">Close</button>',
+    "  <textarea></textarea>",
     "</div>",
     "",
   ].join("\n");
@@ -128,6 +146,7 @@ test("finds the primitives a Svelte file holds", () => {
   expect(
     lintSvelte("no-rebuilt-primitives", {
       "src/lib/components/ui/dialog/dialog.svelte": BUTTON,
+      "src/lib/components/ui/textarea/textarea.stories.svelte": BUTTON,
       [PAGE]: page,
     }),
   ).toStrictEqual([
@@ -147,6 +166,7 @@ test("reports a button that holds only an icon and has no label", () => {
     "<Button><XIcon /></Button>",
     '<Button aria-label=""><XIcon /></Button>',
     "<Button aria-label={label}><XIcon /></Button>",
+    "<Button bind:title={label}><XIcon /></Button>",
     "<Button {...rest}><XIcon /></Button>",
     "<Button aria-hidden><XIcon /></Button>",
     "<Button>{@render icon()}</Button>",
@@ -159,11 +179,11 @@ test("reports a button that holds only an icon and has no label", () => {
   ]);
 });
 
-test("trusts a composition that renders the children it was given", () => {
+test("trusts a composition that renders its children or a component it was given", () => {
   const page = [
     '<script lang="ts">',
     '  import * as Select from "$lib/components/ui/select";',
-    "  let { children } = $props();",
+    "  let { children, part } = $props();",
     "</script>",
     "",
     "<Select.Root>",
@@ -174,6 +194,9 @@ test("trusts a composition that renders the children it was given", () => {
     "</Select.Root>",
     "<Select.Root>",
     "  <slot />",
+    "</Select.Root>",
+    "<Select.Root>",
+    "  <svelte:component this={part} />",
     "</Select.Root>",
     "",
   ].join("\n");

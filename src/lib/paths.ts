@@ -187,7 +187,7 @@ export function importsThrough(statements: Node[], prefix: string) {
   });
 }
 
-const TEST_FILE = /\.(?:test|spec|stories)\.[jt]sx?$/;
+const TEST_FILE = /\.(?:test|spec|stories)\.(?:[jt]sx?|svelte)$/;
 
 export function componentKey(file: string) {
   return posix

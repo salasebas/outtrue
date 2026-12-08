@@ -7,7 +7,7 @@ import {
   valueNode,
 } from "./ast.ts";
 import { type Fixer, type Visitor } from "./ratchet.ts";
-import { type Prop, type Template } from "./template.ts";
+import { type Prop, type Template, type ValuePart } from "./template.ts";
 
 export interface ClassString {
   node: Node;
@@ -136,16 +136,44 @@ export function classStrings(
   }
 }
 
+function continuesClass(neighbour: ValuePart | undefined, edge: RegExp) {
+  return (
+    neighbour !== undefined &&
+    (neighbour.kind === "expression" || edge.test(neighbour.text))
+  );
+}
+
+/** A value that mixes text and code can split one class between them, as in `mt-{size}`. Only the classes written whole are returned. */
+function wholeClassStrings(
+  value: readonly ValuePart[],
+  constants?: Map<string, Node>,
+): ClassString[] {
+  return value.flatMap((part, index) => {
+    const before = value[index - 1];
+    const after = value[index + 1];
+    if (part.kind === "expression") {
+      return continuesClass(before, /\S$/) || continuesClass(after, /^\S/)
+        ? []
+        : lock(classStrings(part.node, constants));
+    }
+    const started = before ? part.text.replace(/^\S+/, "") : part.text;
+    const text = after ? started.replace(/\S+$/, "") : started;
+    return [{ node: part.node, range: undefined, text }];
+  });
+}
+
 export function propClassStrings(
   { value }: Prop,
   constants?: Map<string, Node>,
 ): ClassString[] {
-  const strings = value.flatMap((part) =>
+  if (value.length > 1) {
+    return wholeClassStrings(value, constants);
+  }
+  return value.flatMap((part) =>
     part.kind === "text"
       ? [{ node: part.node, range: part.range, text: part.text }]
       : classStrings(part.node, constants),
   );
-  return value.length > 1 ? lock(strings) : strings;
 }
 
 export function variantsOf(token: string) {

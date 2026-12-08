@@ -12,6 +12,9 @@ interface Composition {
 
 function hidesParts(element: TemplateElement, family: Set<string>) {
   return element.children().some((child) => {
+    if (child.kind === "component") {
+      return true;
+    }
     if (child.kind === "element") {
       const { name } = child.element;
       return name[0] !== name[0]?.toLowerCase() && !family.has(name);

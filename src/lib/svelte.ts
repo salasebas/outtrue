@@ -39,18 +39,36 @@ function partOf(node: Node): ValuePart[] {
   return node.expression ? [{ kind: "expression", node: node.expression }] : [];
 }
 
-function classDirective(directive: Node): Prop | undefined {
+function directiveProp(directive: Node): Prop | undefined {
   const named =
     typeof directive.key?.name === "object" ? directive.key.name : undefined;
   const text = nameOf(named);
-  return named && text !== null
-    ? {
+  if (!named || text === null) {
+    return undefined;
+  }
+  switch (directive.kind) {
+    case "Binding": {
+      return {
+        isClass: false,
+        name: text,
+        node: directive,
+        value: directive.expression
+          ? [{ kind: "expression", node: directive.expression }]
+          : [],
+      };
+    }
+    case "Class": {
+      return {
         isClass: true,
         name: `class:${text}`,
         node: directive,
         value: [{ kind: "text", node: named, range: undefined, text }],
-      }
-    : undefined;
+      };
+    }
+    default: {
+      return undefined;
+    }
+  }
 }
 
 function propOf(attribute: Node): Prop | undefined {
@@ -77,7 +95,7 @@ function propOf(attribute: Node): Prop | undefined {
       };
     }
     case "SvelteDirective": {
-      return attribute.kind === "Class" ? classDirective(attribute) : undefined;
+      return directiveProp(attribute);
     }
     default: {
       return undefined;
@@ -97,6 +115,9 @@ function childOf(node: Node): Child {
   switch (node.type) {
     case "SvelteElement": {
       const element = read(node);
+      if (element?.name === "svelte:component") {
+        return { kind: "component" };
+      }
       return element ? { element, kind: "element" } : { kind: "other" };
     }
     case "SvelteText": {
