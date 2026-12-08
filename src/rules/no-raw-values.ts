@@ -201,8 +201,10 @@ export const noRawValues = ratcheted<{
       text: textAttributes = TEXT_ATTRIBUTES,
     },
     report,
+    _project,
+    scopes,
   ) => {
-    const sites = classSites(functions, (strings) => {
+    const sites = classSites(functions, scopes, (strings) => {
       for (const string of strings) {
         for (const token of tokensOf(string.text)) {
           const found = rawValue(token, spacing);

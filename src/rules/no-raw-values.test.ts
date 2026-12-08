@@ -79,6 +79,23 @@ test("reads classes inside cva and constants", () => {
   expect(result["src/app/page.tsx"]).toHaveLength(2);
 });
 
+test("leaves a local that shadows a constant and still reads the constant", () => {
+  const shadowed =
+    'const WIDTH = "w-[16px]";\n\nexport const List = ({ items }: { items: string[] }) =>\n  items.map((WIDTH) => <div key={WIDTH} className={WIDTH} />);\n';
+
+  expect(
+    lint("no-raw-values", { "src/app/page.tsx": shadowed })["src/app/page.tsx"],
+  ).toHaveLength(0);
+
+  expect(
+    lint("no-raw-values", {
+      "src/app/page.tsx": `${shadowed}\nexport const Box = () => <div className={WIDTH} />;\n`,
+    })["src/app/page.tsx"],
+  ).toStrictEqual([
+    "w-[16px] hardcodes a length. 16px is w-4 on the spacing scale.",
+  ]);
+});
+
 test("reads a number sign as text unless the attribute paints", () => {
   const result = lint("no-raw-values", {
     "src/app/page.tsx":

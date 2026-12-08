@@ -10,8 +10,14 @@ export const noTemplateClassname = ratcheted<{
     compose: { type: "string" },
     functions: { items: { type: "string" }, type: "array" },
   },
-  (_file, { compose = "cn", functions = CLASS_FUNCTIONS }, report) =>
-    classSites(functions, (_strings, attribute) => {
+  (
+    _file,
+    { compose = "cn", functions = CLASS_FUNCTIONS },
+    report,
+    _project,
+    scopes,
+  ) =>
+    classSites(functions, scopes, (_strings, attribute) => {
       const expression = valueNode(attribute)?.expression;
       if (
         attribute &&
