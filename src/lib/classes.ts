@@ -1,4 +1,5 @@
 import {
+  CLASS_ATTRIBUTES,
   cookedOf,
   declarationsOf,
   innerRange,
@@ -76,15 +77,17 @@ const VARIANT_CONFIG_KEYS = new Set([
   "base",
   "compoundSlots",
   "compoundVariants",
-  "defaultVariants",
   "slots",
   "variants",
 ]);
 
+function keyOf(property: Node) {
+  return property.computed ? "" : (nameOf(property.key) ?? "");
+}
+
 function isVariantConfig(object: Node) {
-  return (object.properties ?? []).some(
-    (property) =>
-      !property.computed && VARIANT_CONFIG_KEYS.has(nameOf(property.key) ?? ""),
+  return (object.properties ?? []).some((property) =>
+    VARIANT_CONFIG_KEYS.has(keyOf(property)),
   );
 }
 
@@ -97,6 +100,7 @@ export function classStrings(
 ): ClassString[] {
   const each = (child: Node | null | undefined) =>
     classStrings(child, constants, reading);
+  const lookup = reading === "constant" ? "constant" : "lookup";
   if (!node) {
     return [];
   }
@@ -137,17 +141,20 @@ export function classStrings(
     case "ObjectExpression": {
       const properties = node.properties ?? [];
       if (reading === "class" && !isVariantConfig(node)) {
-        return lock(properties.flatMap((property) => each(property.key)));
+        return properties.flatMap((property) =>
+          CLASS_ATTRIBUTES.has(keyOf(property))
+            ? each(valueNode(property))
+            : lock(each(property.key)),
+        );
       }
-      const values = reading === "constant" ? "constant" : "lookup";
       return properties.flatMap((property) =>
         lock(each(property.key)).concat(
-          classStrings(valueNode(property), constants, values),
+          classStrings(valueNode(property), constants, lookup),
         ),
       );
     }
     case "MemberExpression": {
-      return each(node.object);
+      return classStrings(node.object, constants, lookup);
     }
     case "Identifier": {
       const name = nameOf(node) ?? "";

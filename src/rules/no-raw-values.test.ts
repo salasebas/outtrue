@@ -150,6 +150,18 @@ test("reads the key of a class object and leaves its condition alone", () => {
   expect(fixed("no-raw-values", code)).toBe(code);
 });
 
+test("reads the values of an inline lookup and a class override", () => {
+  const result = lint("no-raw-values", {
+    "src/app/page.tsx":
+      'import { cn } from "@/lib/utils";\nimport { card } from "./card";\n\nexport default function Fixture({ size }: { size: "sm" | "lg" }) {\n  return (\n    <div className={cn({ sm: "p-[8px]", lg: "h-4" }[size], card({ tone: "w-[4px]", class: "mt-[8px]" }))} />\n  );\n}\n',
+  });
+
+  expect(result["src/app/page.tsx"]).toStrictEqual([
+    "p-[8px] hardcodes a length. 8px is p-2 on the spacing scale.",
+    "mt-[8px] hardcodes a length. 8px is mt-2 on the spacing scale.",
+  ]);
+});
+
 test("reads the class values of a tailwind-variants config", () => {
   const result = lint(
     "no-raw-values",
