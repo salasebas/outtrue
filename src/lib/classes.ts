@@ -1,12 +1,12 @@
 import {
   cookedOf,
   declarationsOf,
-  definitionsOf,
   innerRange,
   isClassAttribute,
   nameOf,
   type Node,
   type Scopes,
+  valueDefinitionsOf,
   valueNode,
 } from "./ast.ts";
 import { type Fixer, type Visitor } from "./ratchet.ts";
@@ -224,7 +224,7 @@ export function classSites(
     const constant = constants.get(name);
     if (
       !constant ||
-      !definitionsOf(scopes, identifier).some(
+      !valueDefinitionsOf(scopes, identifier).some(
         (definition) => definition.init === constant,
       )
     ) {

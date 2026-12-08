@@ -43,7 +43,7 @@ export interface Node {
 }
 
 interface Variable {
-  defs: { node: Node }[];
+  defs: { isVariableDefinition?: boolean; node: Node }[];
 }
 
 interface Scope {
@@ -55,7 +55,7 @@ export interface Scopes {
   getScope: (node: Node) => Scope;
 }
 
-export function definitionsOf(scopes: Scopes, identifier: Node) {
+export function valueDefinitionsOf(scopes: Scopes, identifier: Node) {
   const name = nameOf(identifier);
   if (!name) {
     return [];
@@ -65,9 +65,11 @@ export function definitionsOf(scopes: Scopes, identifier: Node) {
     scope;
     scope = scope.upper
   ) {
-    const variable = scope.set.get(name);
-    if (variable) {
-      return variable.defs.map((definition) => definition.node);
+    const values = (scope.set.get(name)?.defs ?? []).filter(
+      ({ isVariableDefinition }) => isVariableDefinition !== false,
+    );
+    if (values.length > 0) {
+      return values.map((definition) => definition.node);
     }
   }
   return [];
