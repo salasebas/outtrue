@@ -14,9 +14,15 @@ export const noImportant = ratcheted<{
     allow: { items: { type: "string" }, type: "array" },
     functions: { items: { type: "string" }, type: "array" },
   },
-  (_file, { allow = [], functions = CLASS_FUNCTIONS }, report) => {
+  (
+    _file,
+    { allow = [], functions = CLASS_FUNCTIONS },
+    report,
+    _project,
+    scopes,
+  ) => {
     const allowed = allow.map((pattern) => new RegExp(pattern));
-    return classSites(functions, (strings) => {
+    return classSites(functions, scopes, (strings) => {
       for (const { node, text } of strings) {
         for (const token of tokensOf(text)) {
           const utility = token.slice(variantOf(token).length);

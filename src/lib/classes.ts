@@ -5,6 +5,8 @@ import {
   isClassAttribute,
   nameOf,
   type Node,
+  type Scopes,
+  valueDefinitionsOf,
   valueNode,
 } from "./ast.ts";
 import { type Fixer, type Visitor } from "./ratchet.ts";
@@ -74,11 +76,11 @@ export function moduleConstants(program: Node) {
 
 export function classStrings(
   node: Node | null | undefined,
-  constants?: Map<string, Node>,
+  constantOf?: (identifier: Node) => Node | undefined,
   calls = true,
 ): ClassString[] {
   const each = (child: Node | null | undefined) =>
-    classStrings(child, constants, calls);
+    classStrings(child, constantOf, calls);
   if (!node) {
     return [];
   }
@@ -121,10 +123,7 @@ export function classStrings(
       return each(node.object);
     }
     case "Identifier": {
-      const name = nameOf(node) ?? "";
-      const constant = constants?.get(name);
-      constants?.delete(name);
-      return lock(classStrings(constant, constants, false));
+      return lock(classStrings(constantOf?.(node), constantOf, false));
     }
     default: {
       return [];
@@ -215,10 +214,25 @@ export function classAttribute(opening: Node) {
 
 export function classSites(
   functions: string[],
+  scopes: Scopes,
   inspect: (strings: ClassString[], attribute: Node | undefined) => void,
 ): Visitor {
   const classFunctions = new Set(functions);
   let constants = new Map<string, Node>();
+  const constantOf = (identifier: Node) => {
+    const name = nameOf(identifier) ?? "";
+    const constant = constants.get(name);
+    if (
+      !constant ||
+      !valueDefinitionsOf(scopes, identifier).some(
+        (definition) => definition.init === constant,
+      )
+    ) {
+      return undefined;
+    }
+    constants.delete(name);
+    return constant;
+  };
   const isClassCall = (node: Node | undefined) =>
     node?.type === "CallExpression" &&
     classFunctions.has(nameOf(node.callee) ?? "");
@@ -234,11 +248,11 @@ export function classSites(
         }
         current = current.parent;
       }
-      inspect(classStrings(node, constants), undefined);
+      inspect(classStrings(node, constantOf), undefined);
     },
     JSXAttribute(node: Node) {
       if (isClassAttribute(node)) {
-        inspect(classStrings(valueNode(node), constants), node);
+        inspect(classStrings(valueNode(node), constantOf), node);
       }
     },
     Program(program: Node) {

@@ -79,6 +79,38 @@ test("reads classes inside cva and constants", () => {
   expect(result["src/app/page.tsx"]).toHaveLength(2);
 });
 
+test("leaves a local that shadows a constant and still reads the constant", () => {
+  const shadowed =
+    'const WIDTH = "w-[16px]";\n\nexport const List = ({ items }: { items: string[] }) =>\n  items.map((WIDTH) => <div key={WIDTH} className={WIDTH} />);\n';
+
+  expect(
+    lint("no-raw-values", { "src/app/page.tsx": shadowed })["src/app/page.tsx"],
+  ).toHaveLength(0);
+
+  expect(
+    lint("no-raw-values", {
+      "src/app/page.tsx": `${shadowed}\nexport const Box = () => <div className={WIDTH} />;\n`,
+    })["src/app/page.tsx"],
+  ).toStrictEqual([
+    "w-[16px] hardcodes a length. 16px is w-4 on the spacing scale.",
+  ]);
+});
+
+test("reads a constant that shares its name with a type", () => {
+  const before = lint("no-raw-values", {
+    "src/app/page.tsx":
+      'type Size = keyof typeof Size;\nconst Size = { sm: "w-[16px]" } as const;\n\nexport const Box = () => <div className={Size.sm} />;\n',
+  });
+  const inner = lint("no-raw-values", {
+    "src/app/page.tsx":
+      'const Size = { sm: "w-[16px]" } as const;\n\nexport function Box() {\n  type Size = keyof typeof Size;\n  return <div className={Size.sm} />;\n}\n',
+  });
+
+  expect(before["src/app/page.tsx"]).toHaveLength(1);
+
+  expect(inner["src/app/page.tsx"]).toHaveLength(1);
+});
+
 test("reads a number sign as text unless the attribute paints", () => {
   const result = lint("no-raw-values", {
     "src/app/page.tsx":

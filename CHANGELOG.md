@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A class value that names a local variable, such as a callback parameter, is no longer read as the module constant of the same name. The class rules used to report the constant's classes there.
+
 ## 0.7.0
 
 2026-12-06

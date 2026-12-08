@@ -42,6 +42,39 @@ export interface Node {
   value?: Node | { cooked?: string | null } | string | number | boolean | null;
 }
 
+interface Variable {
+  defs: { isVariableDefinition?: boolean; node: Node }[];
+}
+
+interface Scope {
+  set: Map<string, Variable>;
+  upper: Scope | null;
+}
+
+export interface Scopes {
+  getScope: (node: Node) => Scope;
+}
+
+export function valueDefinitionsOf(scopes: Scopes, identifier: Node) {
+  const name = nameOf(identifier);
+  if (!name) {
+    return [];
+  }
+  for (
+    let scope: Scope | null = scopes.getScope(identifier);
+    scope;
+    scope = scope.upper
+  ) {
+    const values = (scope.set.get(name)?.defs ?? []).filter(
+      ({ isVariableDefinition }) => isVariableDefinition !== false,
+    );
+    if (values.length > 0) {
+      return values.map((definition) => definition.node);
+    }
+  }
+  return [];
+}
+
 export function valueNode(node: Node | undefined) {
   const value = node?.value;
   return typeof value === "object" && value !== null && "type" in value

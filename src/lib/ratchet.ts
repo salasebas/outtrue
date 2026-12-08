@@ -1,6 +1,6 @@
 import type { Rule } from "eslint";
 
-import { type Node } from "./ast.ts";
+import { type Node, type Scopes } from "./ast.ts";
 import { silencer, type Source } from "./directives.ts";
 import {
   ALIAS,
@@ -35,6 +35,7 @@ export interface Context extends Source {
   filename: string;
   options: unknown[];
   settings?: Record<string, unknown>;
+  sourceCode: Source["sourceCode"] & Scopes;
   report: (descriptor: Report) => void;
 }
 
@@ -164,6 +165,7 @@ export function ratcheted<Options>(
     options: Options,
     report: (report: Report) => void,
     project: Project,
+    scopes: Scopes,
   ) => Visitor,
   defaults?: { primitives: string },
 ) {
@@ -190,6 +192,7 @@ export function ratcheted<Options>(
           reports.push({ ...report, node: fromTop(report.node) });
         },
         project,
+        context.sourceCode,
       );
 
       const warning =
