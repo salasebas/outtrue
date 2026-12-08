@@ -28,6 +28,10 @@ const parser = pathToFileURL(
   createRequire(import.meta.url).resolve("@typescript-eslint/parser"),
 ).href;
 
+const svelteParser = pathToFileURL(
+  createRequire(import.meta.url).resolve("svelte-eslint-parser"),
+).href;
+
 interface Diagnostic {
   code: string;
   column: number;
@@ -209,6 +213,7 @@ export function eslint<Result>(fixture: Fixture, read: Read<Result>) {
       ],
       config: {
         "eslint.config.mjs": `import parser from ${JSON.stringify(parser)};
+import svelteParser from ${JSON.stringify(svelteParser)};
 import plugin from ${JSON.stringify(pathToFileURL(plugin).href)};
 
 export default [
@@ -219,6 +224,13 @@ export default [
       parser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
+  },
+  {
+    files: ["**/*.svelte"],
+    languageOptions: { parser: svelteParser, parserOptions: { parser } },
+  },
+  {
+    files: ["**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,svelte}"],
     plugins: { "design-system": plugin },
     ...${JSON.stringify(enabled(fixture))},
   },

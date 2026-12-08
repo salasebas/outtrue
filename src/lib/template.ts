@@ -1,4 +1,4 @@
-import { type Node } from "./ast.ts";
+import { nameOf, type Node } from "./ast.ts";
 import { type Visitor } from "./ratchet.ts";
 
 /** One piece of a prop's value: `text` when written as a plain string, `expression` when written as code. */
@@ -53,12 +53,25 @@ export interface TemplateVisitor {
 
 export interface Template {
   readonly isClassProp: (node: Node) => boolean;
+  /** The top-level statements of the file's script. */
+  readonly statements: (program: Node) => Node[];
   /**
    * The whole visitor of a rule: `visit` reads the markup and `script` holds the rule's other handlers.
    * The reader decides how the two run together, so a rule returns this and never spreads it into another visitor.
    * `script` may itself come from `visitor`, as with `classSites`: a selector it already handles runs both handlers, `script`'s first.
    */
   readonly visitor: (visit: TemplateVisitor, script?: Visitor) => Visitor;
+}
+
+/** A tag's name with its dots, such as `Select.Item`. Empty when it cannot be read, such as `svg:rect`. */
+export function tagName(node: Node | undefined): string {
+  return node?.object
+    ? `${tagName(node.object)}.${nameOf(node.property) ?? ""}`
+    : (nameOf(node) ?? "");
+}
+
+export function tagRoot(node: Node | undefined): string | null {
+  return node?.object ? tagRoot(node.object) : nameOf(node);
 }
 
 export function chained(first: Visitor, second: Visitor): Visitor {

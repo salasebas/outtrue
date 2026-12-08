@@ -18,6 +18,7 @@ export interface Node {
   importKind?: string;
   init?: Node;
   key?: Node;
+  kind?: string;
   left?: Node;
   loc?: {
     end: { column: number; line: number };
@@ -36,10 +37,18 @@ export interface Node {
   right?: Node;
   source?: Node;
   specifiers?: Node[];
+  startTag?: Node;
   type: string;
   typeAnnotation?: Node;
   types?: Node[];
-  value?: Node | { cooked?: string | null } | string | number | boolean | null;
+  value?:
+    | Node
+    | Node[]
+    | { cooked?: string | null }
+    | string
+    | number
+    | boolean
+    | null;
 }
 
 export function valueNode(node: Node | undefined) {
@@ -60,8 +69,8 @@ export function nameOf(node: Node | undefined) {
   return typeof node?.name === "string" ? node.name : null;
 }
 
-export function declarationsOf(program: Node) {
-  return (program.body ?? []).map((statement) =>
+export function declarationsOf(statements: Node[]) {
+  return statements.map((statement) =>
     statement.type === "ExportNamedDeclaration"
       ? statement.declaration
       : statement,

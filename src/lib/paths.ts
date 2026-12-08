@@ -131,7 +131,7 @@ export function packageRoot(cwd: string, filename: string, anchors: string[]) {
     : nearestPackage(top, folder, anchors);
 }
 
-export const SOURCE_FILE = /\.(?:tsx?|jsx?)$/;
+export const SOURCE_FILE = /\.(?:tsx?|jsx?|svelte)$/;
 
 export function sourceFiles(cwd: string, folder: string): string[] {
   const root = join(cwd, folder);
@@ -180,8 +180,8 @@ export function unreadAlias(cwd: string, alias: Alias) {
     : null;
 }
 
-export function importsThrough(program: Node, prefix: string) {
-  return (program.body ?? []).some((statement) => {
+export function importsThrough(statements: Node[], prefix: string) {
+  return statements.some((statement) => {
     const source = statement.source?.value;
     return typeof source === "string" && source.startsWith(prefix);
   });

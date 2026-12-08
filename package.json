@@ -61,6 +61,8 @@
     "eslint": "10.16.0",
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
+    "svelte": "5.60.2",
+    "svelte-eslint-parser": "1.13.0",
     "tsdown": "0.23.7",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "vitest": "5.1.2"
@@ -68,7 +70,8 @@
   "peerDependencies": {
     "@typescript-eslint/parser": ">=8.40.0",
     "eslint": ">=9.30.0",
-    "oxlint": ">=1.92.0 <2"
+    "oxlint": ">=1.92.0 <2",
+    "svelte-eslint-parser": ">=1.0.0"
   },
   "peerDependenciesMeta": {
     "@typescript-eslint/parser": {
@@ -78,6 +81,9 @@
       "optional": true
     },
     "oxlint": {
+      "optional": true
+    },
+    "svelte-eslint-parser": {
       "optional": true
     }
   },

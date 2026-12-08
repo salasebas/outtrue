@@ -60,9 +60,9 @@ export const CONSTANT_TYPES = new Set([
   "TSSatisfiesExpression",
 ]);
 
-export function moduleConstants(program: Node) {
+export function moduleConstants(statements: Node[]) {
   const constants = new Map<string, Node>();
-  for (const declaration of declarationsOf(program)) {
+  for (const declaration of declarationsOf(statements)) {
     for (const { id, init } of declaration?.declarations ?? []) {
       const name = nameOf(id);
       if (name && init && CONSTANT_TYPES.has(init.type)) {
@@ -257,7 +257,7 @@ export function classSites(
         inspect(classStrings(node, constants), undefined);
       },
       Program(program: Node) {
-        constants = moduleConstants(program);
+        constants = moduleConstants(template.statements(program));
       },
     },
   );

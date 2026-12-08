@@ -11,6 +11,8 @@ import {
   type Prop,
   type Template,
   type TemplateElement,
+  tagName,
+  tagRoot,
   type ValuePart,
 } from "./template.ts";
 
@@ -23,20 +25,6 @@ function isClassProp(node: Node) {
     node.type === "JSXAttribute" &&
     CLASS_ATTRIBUTES.has(attributeName(node) ?? "")
   );
-}
-
-function rootOf(node: Node | undefined): string | null {
-  if (node?.type === "JSXMemberExpression") {
-    return rootOf(node.object);
-  }
-  return nameOf(node);
-}
-
-function nameText(node: Node | undefined): string {
-  if (node?.type === "JSXMemberExpression") {
-    return `${nameText(node.object)}.${nameOf(node.property) ?? ""}`;
-  }
-  return nameOf(node) ?? "";
 }
 
 function valueOf(attribute: Node): ValuePart[] {
@@ -88,10 +76,10 @@ function read(element: Node, opening: Node): TemplateElement {
   return {
     children: () => (element.children ?? []).map(childOf),
     classProps: props.filter((prop) => prop.isClass),
-    name: nameText(tag),
+    name: tagName(tag),
     node: opening,
     props,
-    root: rootOf(tag),
+    root: tagRoot(tag),
     spread: attributes.some(
       (attribute) => attribute.type === "JSXSpreadAttribute",
     ),
@@ -104,6 +92,7 @@ function readElement(node: Node | undefined) {
 
 export const jsx: Template = {
   isClassProp,
+  statements: (program) => program.body ?? [],
   visitor: ({ element, elementExit, expression, prop }, script = {}) =>
     chained(script, {
       ...(element && {

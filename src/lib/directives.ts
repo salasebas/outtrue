@@ -9,7 +9,10 @@ interface Directive {
 export interface Source {
   id: string;
   languageOptions?: { parser?: { name?: string } };
-  sourceCode: { getDisableDirectives: () => { directives: Directive[] } };
+  sourceCode: {
+    getDisableDirectives: () => { directives: Directive[] };
+    parserServices?: unknown;
+  };
 }
 
 function names(directive: Directive) {

@@ -15,6 +15,7 @@ import {
   sourceFolder,
   unreadAlias,
 } from "./paths.ts";
+import { isSvelte, svelte } from "./svelte.ts";
 import { type Template } from "./template.ts";
 
 interface Edit {
@@ -113,7 +114,7 @@ function resolve(context: Context, home: string | undefined) {
       localFolder: (entry: string) => local(folderOf(entry, alias)),
       root,
       source,
-      template: jsx,
+      template: isSvelte(context.sourceCode.parserServices) ? svelte : jsx,
     },
   };
 }
@@ -209,7 +210,10 @@ export function ratcheted<Options>(
           if (
             !warning ||
             (warning.prefix !== null &&
-              !importsThrough(program, warning.prefix))
+              !importsThrough(
+                project.template.statements(program),
+                warning.prefix,
+              ))
           ) {
             return;
           }

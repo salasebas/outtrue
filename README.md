@@ -153,6 +153,38 @@ Disable comments are `eslint-disable`, since ESLint does not read `oxlint-disabl
 }
 ```
 
+### Svelte
+
+The rules also read the markup of a `.svelte` file. They do so under ESLint with `svelte-eslint-parser` 1.0 or later. Oxlint lints only the `<script>` block of a `.svelte` file, so the markup never reaches the rules there.
+
+```sh
+npm i -D svelte-eslint-parser
+```
+
+Add a config for `.svelte` files to `eslint.config.mjs`:
+
+```js
+import svelteParser from "svelte-eslint-parser";
+
+const svelte = {
+  files: ["**/*.svelte"],
+  languageOptions: {
+    parser: svelteParser,
+    parserOptions: { parser },
+  },
+  plugins: { "design-system": outtrue },
+  rules: outtrue.configs.recommended.rules,
+  settings: {
+    "design-system": {
+      alias: { "$lib/": "src/lib/" },
+      primitives: "src/lib/components/ui",
+    },
+  },
+};
+```
+
+The class rules read `class="..."`, `class={...}` and `class:name`. `eslint --fix` rewrites a class written as plain text or as a string in code. A value that mixes text and code, such as `class="px-2 {size}"`, is reported and not fixed, and so is a `class:` directive. A `.svelte` file in the `primitives` folder counts as a primitive. The rules that read the props of a primitive, such as `classname-passthrough` and `closed-variants`, read React components and report nothing in a `.svelte` file.
+
 Releases are listed in [CHANGELOG.md](CHANGELOG.md).
 
 <a href="https://interfaces.dev/?utm_source=outtrue">
