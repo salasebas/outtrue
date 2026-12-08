@@ -1,4 +1,5 @@
 import {
+  CLASS_ATTRIBUTES,
   cookedOf,
   declarationsOf,
   innerRange,
@@ -72,13 +73,34 @@ export function moduleConstants(program: Node) {
   return constants;
 }
 
+const VARIANT_CONFIG_KEYS = new Set([
+  "base",
+  "compoundSlots",
+  "compoundVariants",
+  "slots",
+  "variants",
+]);
+
+function keyOf(property: Node) {
+  return property.computed ? "" : (nameOf(property.key) ?? "");
+}
+
+function isVariantConfig(object: Node) {
+  return (object.properties ?? []).some((property) =>
+    VARIANT_CONFIG_KEYS.has(keyOf(property)),
+  );
+}
+
+type Reading = "class" | "lookup" | "constant";
+
 export function classStrings(
   node: Node | null | undefined,
   constants?: Map<string, Node>,
-  calls = true,
+  reading: Reading = "class",
 ): ClassString[] {
   const each = (child: Node | null | undefined) =>
-    classStrings(child, constants, calls);
+    classStrings(child, constants, reading);
+  const lookup = reading === "constant" ? "constant" : "lookup";
   if (!node) {
     return [];
   }
@@ -101,7 +123,11 @@ export function classStrings(
       return each(node.expression);
     }
     case "CallExpression": {
-      return calls ? (node.arguments ?? []).flatMap(each) : [];
+      return reading === "constant"
+        ? []
+        : (node.arguments ?? []).flatMap((argument) =>
+            classStrings(argument, constants),
+          );
     }
     case "ConditionalExpression": {
       return [...each(node.consequent), ...each(node.alternate)];
@@ -113,18 +139,28 @@ export function classStrings(
       return (node.elements ?? []).flatMap(each);
     }
     case "ObjectExpression": {
-      return (node.properties ?? []).flatMap((property) =>
-        lock(each(property.key)).concat(each(valueNode(property))),
+      const properties = node.properties ?? [];
+      if (reading === "class" && !isVariantConfig(node)) {
+        return properties.flatMap((property) =>
+          CLASS_ATTRIBUTES.has(keyOf(property))
+            ? each(valueNode(property))
+            : lock(each(property.key)),
+        );
+      }
+      return properties.flatMap((property) =>
+        lock(each(property.key)).concat(
+          classStrings(valueNode(property), constants, lookup),
+        ),
       );
     }
     case "MemberExpression": {
-      return each(node.object);
+      return classStrings(node.object, constants, lookup);
     }
     case "Identifier": {
       const name = nameOf(node) ?? "";
       const constant = constants?.get(name);
       constants?.delete(name);
-      return lock(classStrings(constant, constants, false));
+      return lock(classStrings(constant, constants, "constant"));
     }
     default: {
       return [];
