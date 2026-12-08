@@ -33,16 +33,17 @@ export const noReachInSelectors = ratcheted<{
   },
   (file, { primitives }, report, { alias, template }) => {
     const { collect, sources } = importedFrom(primitives, file, alias);
-    return {
-      ImportDeclaration: collect,
-      ...template.visitor({
+    return template.visitor(
+      {
         element(element) {
           const source = sources.get(element.root ?? "");
-          const { classProp } = element;
-          if (!(source && classProp)) {
+          if (!source) {
             return;
           }
-          for (const { node: origin, text } of propClassStrings(classProp)) {
+          const strings = element.classProps.flatMap((prop) =>
+            propClassStrings(prop),
+          );
+          for (const { node: origin, text } of strings) {
             for (const token of tokensOf(text)) {
               if (variantsOf(token).some(reachesIn)) {
                 report({
@@ -53,8 +54,9 @@ export const noReachInSelectors = ratcheted<{
             }
           }
         },
-      }),
-    };
+      },
+      { ImportDeclaration: collect },
+    );
   },
   { primitives: "design-system/components" },
 );

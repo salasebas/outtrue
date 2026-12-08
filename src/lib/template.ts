@@ -1,8 +1,8 @@
 import { type Node } from "./ast.ts";
 import { type Visitor } from "./ratchet.ts";
 
-/** A prop's value: `text` when written as a plain string, `expression` when written as code. */
-export type PropValue =
+/** One piece of a prop's value: `text` when written as a plain string, `expression` when written as code. */
+export type ValuePart =
   | { readonly kind: "expression"; readonly node: Node }
   | {
       readonly kind: "text";
@@ -17,8 +17,8 @@ export interface Prop {
   /** Null when the name is not a plain identifier, such as `xlink:href`. */
   readonly name: string | null;
   readonly node: Node;
-  /** Undefined for a prop written without a value, such as `<input hidden>`. */
-  readonly value: PropValue | undefined;
+  /** The value's parts in order: one in JSX, two in Svelte's `class="px-2 {size}"`. Empty for a prop written without a value, such as `<input hidden>`. */
+  readonly value: readonly ValuePart[];
 }
 
 export type Child =
@@ -30,7 +30,8 @@ export type Child =
 /** A tag, read the same way whatever template language wrote it. */
 export interface TemplateElement {
   readonly children: () => readonly Child[];
-  readonly classProp: Prop | undefined;
+  /** Every prop that sets classes: one in JSX, both `class` and `:class` in Vue. */
+  readonly classProps: readonly Prop[];
   /** The tag as written, such as `Select.Item`. Empty when it cannot be read, such as `svg:rect`. */
   readonly name: string;
   /** The opening tag, where reports about the element land. */
@@ -47,15 +48,40 @@ export interface TemplateVisitor {
   elementExit?: (element: TemplateElement) => void;
   /** Each expression the template embeds, in props and in children. */
   expression?: (expression: Node) => void;
-  prop?: (prop: Prop, owner: TemplateElement) => void;
+  prop?: (prop: Prop) => void;
 }
 
 export interface Template {
   readonly isClassProp: (node: Node) => boolean;
-  readonly visitor: (visit: TemplateVisitor) => Visitor;
+  /**
+   * The whole visitor of a rule: `visit` reads the markup and `script` holds the rule's other handlers.
+   * The reader decides how the two run together, so a rule returns this and never spreads it into another visitor.
+   * `script` may itself come from `visitor`, as with `classSites`: a selector it already handles runs both handlers, `script`'s first.
+   */
+  readonly visitor: (visit: TemplateVisitor, script?: Visitor) => Visitor;
+}
+
+export function chained(first: Visitor, second: Visitor): Visitor {
+  const visitor = { ...first };
+  for (const [selector, handler] of Object.entries(second)) {
+    const earlier = first[selector];
+    visitor[selector] = earlier
+      ? (node) => {
+          earlier(node);
+          handler(node);
+        }
+      : handler;
+  }
+  return visitor;
+}
+
+/** The value when it is one part, as every JSX value is. */
+export function wholeValue({ value }: Prop) {
+  return value.length === 1 ? value[0] : undefined;
 }
 
 export function textProp(element: TemplateElement, name: string) {
-  const value = element.props.find((prop) => prop.name === name)?.value;
+  const prop = element.props.find((candidate) => candidate.name === name);
+  const value = prop && wholeValue(prop);
   return value?.kind === "text" ? value.text : null;
 }

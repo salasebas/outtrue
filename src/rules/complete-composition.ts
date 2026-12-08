@@ -54,9 +54,8 @@ export const completeComposition = ratcheted<{
   (file, { parts = {}, primitives }, report, { alias, template }) => {
     const open: Composition[] = [];
     const { collect, sources } = importedFrom(primitives, file, alias);
-    return {
-      ImportDeclaration: collect,
-      ...template.visitor({
+    return template.visitor(
+      {
         element(element) {
           for (const composition of open) {
             composition.missing = composition.missing.filter(
@@ -106,8 +105,9 @@ export const completeComposition = ratcheted<{
             }
           }
         },
-      }),
-    };
+      },
+      { ImportDeclaration: collect },
+    );
   },
   { primitives: "design-system/components" },
 );

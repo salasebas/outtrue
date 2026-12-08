@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `layout-only-classname`, `no-reach-in-selectors` and `no-rebuilt-primitives` read every class attribute of an element. On an element with both `class` and `className` they used to read only the first.
+
 ## 0.7.0
 
 2026-12-06

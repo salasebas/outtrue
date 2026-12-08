@@ -9,6 +9,7 @@ import {
   variantOf,
 } from "../lib/classes.ts";
 import { ratcheted } from "../lib/ratchet.ts";
+import { wholeValue } from "../lib/template.ts";
 
 const COLOR =
   /^(?:#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})|(?:rgba?|hsla?|oklch|oklab|lab|lch|color)\(.+\))$/i;
@@ -222,40 +223,37 @@ export const noRawValues = ratcheted<{
         });
       }
     };
-    return {
-      ...sites,
-      ...template.visitor({
-        element({ props }) {
-          for (const { isClass, name, value } of props) {
-            if (
-              name === null ||
-              isClass ||
-              REFERENCE_ATTRIBUTES.has(name) ||
-              textAttributes.includes(name)
-            ) {
-              continue;
-            }
-            if (value?.kind === "text") {
-              reportColor(value.text, value.node, COLOR_ATTRIBUTES.has(name));
-            }
-            if (
-              name === "style" &&
-              value?.kind === "expression" &&
-              value.node.type === "ObjectExpression"
-            ) {
-              for (const property of value.node.properties ?? []) {
-                const held = valueNode(property);
-                if (
-                  held?.type === "Literal" &&
-                  typeof held.value === "string"
-                ) {
-                  reportColor(held.value, held);
-                }
+    return template.visitor(
+      {
+        prop(prop) {
+          const { isClass, name } = prop;
+          if (
+            name === null ||
+            isClass ||
+            REFERENCE_ATTRIBUTES.has(name) ||
+            textAttributes.includes(name)
+          ) {
+            return;
+          }
+          const value = wholeValue(prop);
+          if (value?.kind === "text") {
+            reportColor(value.text, value.node, COLOR_ATTRIBUTES.has(name));
+          }
+          if (
+            name === "style" &&
+            value?.kind === "expression" &&
+            value.node.type === "ObjectExpression"
+          ) {
+            for (const property of value.node.properties ?? []) {
+              const held = valueNode(property);
+              if (held?.type === "Literal" && typeof held.value === "string") {
+                reportColor(held.value, held);
               }
             }
           }
         },
-      }),
-    };
+      },
+      sites,
+    );
   },
 );

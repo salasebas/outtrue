@@ -54,44 +54,45 @@ export const layoutOnlyClassName = ratcheted<{
       ]),
     );
     const { collect, sources } = importedFrom(primitives, file, alias);
-    return {
-      ImportDeclaration: collect,
-      ...template.visitor({
+    return template.visitor(
+      {
         element(element) {
           const source = sources.get(element.root ?? "");
-          const { classProp } = element;
-          if (!(source && classProp)) {
+          if (!source) {
             return;
           }
           const permitted = [
             ...allowed,
             ...(allowedFor.get(element.name) ?? []),
           ];
-          const restyles = propClassStrings(classProp)
-            .flatMap(({ text }) => tokensOf(text))
-            .filter((token) => {
-              const utility = utilityOf(token);
-              return !(
-                LAYOUT.test(utility) ||
-                permitted.some(
-                  (pattern) => pattern.test(utility) || pattern.test(token),
-                )
-              );
+          for (const classProp of element.classProps) {
+            const restyles = propClassStrings(classProp)
+              .flatMap(({ text }) => tokensOf(text))
+              .filter((token) => {
+                const utility = utilityOf(token);
+                return !(
+                  LAYOUT.test(utility) ||
+                  permitted.some(
+                    (pattern) => pattern.test(utility) || pattern.test(token),
+                  )
+                );
+              });
+            if (restyles.length === 0) {
+              continue;
+            }
+            const listed = restyles.slice(0, 3).join(", ");
+            const rest =
+              restyles.length > 3 ? ` and ${restyles.length - 3} more` : "";
+            const verb = restyles.length === 1 ? "restyles" : "restyle";
+            report({
+              message: `${classProp.name} on <${element.name}> can only place it or arrange its children: margin, size, position and flex or grid layout. ${listed}${rest} ${verb} the component. Use a prop, or add a variant in ${source}.`,
+              node: classProp.node,
             });
-          if (restyles.length === 0) {
-            return;
           }
-          const listed = restyles.slice(0, 3).join(", ");
-          const rest =
-            restyles.length > 3 ? ` and ${restyles.length - 3} more` : "";
-          const verb = restyles.length === 1 ? "restyles" : "restyle";
-          report({
-            message: `${classProp.name} on <${element.name}> can only place it or arrange its children: margin, size, position and flex or grid layout. ${listed}${rest} ${verb} the component. Use a prop, or add a variant in ${source}.`,
-            node: classProp.node,
-          });
         },
-      }),
-    };
+      },
+      { ImportDeclaration: collect },
+    );
   },
   { primitives: "design-system/components" },
 );

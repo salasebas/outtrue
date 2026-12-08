@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { lint } from "./rule.test-utils.ts";
+import { both, lint } from "./rule.test-utils.ts";
 
 const PRIMITIVE = "export default function Fixture() {\n  return <div />;\n}\n";
 
@@ -109,4 +109,26 @@ test("keeps an input of any type on an explicit input mapping", () => {
   );
 
   expect(result["src/app/page.tsx"]?.join("\n")).toContain("Use Field.");
+});
+
+test("reports the class prop that builds the overlay", () => {
+  const overlay =
+    '  return <div class="relative" className="fixed inset-0" />;';
+  const places = both(
+    {
+      files: {
+        "src/design-system/components/dialog.tsx": PRIMITIVE,
+        "src/app/page.tsx": `export default function Fixture() {\n${overlay}\n}\n`,
+      },
+      rules: { "no-rebuilt-primitives": undefined },
+    },
+    (_directory, diagnostics) =>
+      diagnostics.map(
+        ({ column, line, message }) => `${line}:${column} ${message}`,
+      ),
+  );
+
+  expect(places).toStrictEqual([
+    `2:${overlay.indexOf("className") + 1} fixed inset-0 on <div> builds an overlay by hand. Use Dialog.`,
+  ]);
 });

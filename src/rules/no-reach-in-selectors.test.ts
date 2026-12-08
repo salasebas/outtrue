@@ -50,3 +50,16 @@ test("reports a variant with a combinator", () => {
 
   expect(result["src/app/page.tsx"]).toHaveLength(7);
 });
+
+test("reads every class prop of an element", () => {
+  const result = lint("no-reach-in-selectors", {
+    "src/app/page.tsx":
+      'import Button from "@/design-system/components/button";\nexport default function Fixture() {\n  return (\n    <Button class="ml-2" className="[&_svg]:size-4">Save</Button>\n  );\n}\n',
+  });
+
+  expect(result["src/app/page.tsx"]).toHaveLength(1);
+
+  expect(result["src/app/page.tsx"]?.join("\n")).toContain(
+    "[&_svg]:size-4 on <Button>",
+  );
+});

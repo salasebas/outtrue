@@ -6,11 +6,12 @@ import {
   valueNode,
 } from "./ast.ts";
 import {
+  chained,
   type Child,
   type Prop,
-  type PropValue,
   type Template,
   type TemplateElement,
+  type ValuePart,
 } from "./template.ts";
 
 function attributeName(node: Node) {
@@ -38,19 +39,21 @@ function nameText(node: Node | undefined): string {
   return nameOf(node) ?? "";
 }
 
-function valueOf(attribute: Node): PropValue | undefined {
+function valueOf(attribute: Node): ValuePart[] {
   const held = valueNode(attribute);
   if (held?.type === "Literal" && typeof held.value === "string") {
-    return {
-      kind: "text",
-      node: held,
-      range: innerRange(held, held.value),
-      text: held.value,
-    };
+    return [
+      {
+        kind: "text",
+        node: held,
+        range: innerRange(held, held.value),
+        text: held.value,
+      },
+    ];
   }
   const expression =
     held?.type === "JSXExpressionContainer" ? held.expression : held;
-  return expression && { kind: "expression", node: expression };
+  return expression ? [{ kind: "expression", node: expression }] : [];
 }
 
 function propOf(attribute: Node): Prop {
@@ -84,7 +87,7 @@ function read(element: Node, opening: Node): TemplateElement {
     .map(propOf);
   return {
     children: () => (element.children ?? []).map(childOf),
-    classProp: props.find((prop) => prop.isClass),
+    classProps: props.filter((prop) => prop.isClass),
     name: nameText(tag),
     node: opening,
     props,
@@ -101,37 +104,35 @@ function readElement(node: Node | undefined) {
 
 export const jsx: Template = {
   isClassProp,
-  visitor: ({ element, elementExit, expression, prop }) => ({
-    ...(element && {
-      JSXElement(node: Node) {
-        const found = readElement(node);
-        if (found) {
-          element(found);
-        }
-      },
+  visitor: ({ element, elementExit, expression, prop }, script = {}) =>
+    chained(script, {
+      ...(element && {
+        JSXElement(node: Node) {
+          const found = readElement(node);
+          if (found) {
+            element(found);
+          }
+        },
+      }),
+      ...(elementExit && {
+        "JSXElement:exit"(node: Node) {
+          const found = readElement(node);
+          if (found) {
+            elementExit(found);
+          }
+        },
+      }),
+      ...(expression && {
+        JSXExpressionContainer(node: Node) {
+          if (node.expression) {
+            expression(node.expression);
+          }
+        },
+      }),
+      ...(prop && {
+        JSXAttribute(node: Node) {
+          prop(propOf(node));
+        },
+      }),
     }),
-    ...(elementExit && {
-      "JSXElement:exit"(node: Node) {
-        const found = readElement(node);
-        if (found) {
-          elementExit(found);
-        }
-      },
-    }),
-    ...(expression && {
-      JSXExpressionContainer(node: Node) {
-        if (node.expression) {
-          expression(node.expression);
-        }
-      },
-    }),
-    ...(prop && {
-      JSXAttribute(node: Node) {
-        const owner = readElement(node.parent?.parent);
-        if (owner) {
-          prop(propOf(node), owner);
-        }
-      },
-    }),
-  }),
 };

@@ -140,9 +140,12 @@ export function propClassStrings(
   { value }: Prop,
   constants?: Map<string, Node>,
 ): ClassString[] {
-  return value?.kind === "text"
-    ? [{ node: value.node, range: value.range, text: value.text }]
-    : classStrings(value?.node, constants);
+  const strings = value.flatMap((part) =>
+    part.kind === "text"
+      ? [{ node: part.node, range: part.range, text: part.text }]
+      : classStrings(part.node, constants),
+  );
+  return value.length > 1 ? lock(strings) : strings;
 }
 
 export function variantsOf(token: string) {
@@ -231,31 +234,33 @@ export function classSites(
   const isClassCall = (node: Node | undefined) =>
     node?.type === "CallExpression" &&
     classFunctions.has(nameOf(node.callee) ?? "");
-  return {
-    ...template.visitor({
+  return template.visitor(
+    {
       prop(prop) {
         if (prop.isClass) {
           inspect(propClassStrings(prop, constants), prop);
         }
       },
-    }),
-    CallExpression(node: Node) {
-      if (!isClassCall(node)) {
-        return;
-      }
-      let current = node.parent;
-      while (current) {
-        if (template.isClassProp(current) || isClassCall(current)) {
+    },
+    {
+      CallExpression(node: Node) {
+        if (!isClassCall(node)) {
           return;
         }
-        current = current.parent;
-      }
-      inspect(classStrings(node, constants), undefined);
+        let current = node.parent;
+        while (current) {
+          if (template.isClassProp(current) || isClassCall(current)) {
+            return;
+          }
+          current = current.parent;
+        }
+        inspect(classStrings(node, constants), undefined);
+      },
+      Program(program: Node) {
+        constants = moduleConstants(program);
+      },
     },
-    Program(program: Node) {
-      constants = moduleConstants(program);
-    },
-  };
+  );
 }
 
 export const COLOR_ROOTS = [

@@ -1,5 +1,6 @@
 import { CLASS_FUNCTIONS, classSites } from "../lib/classes.ts";
 import { ratcheted } from "../lib/ratchet.ts";
+import { wholeValue } from "../lib/template.ts";
 
 export const noTemplateClassname = ratcheted<{
   compose?: string;
@@ -16,7 +17,7 @@ export const noTemplateClassname = ratcheted<{
     { template },
   ) =>
     classSites(template, functions, (_strings, prop) => {
-      const value = prop?.value;
+      const value = prop && wholeValue(prop);
       if (
         prop &&
         value?.kind === "expression" &&

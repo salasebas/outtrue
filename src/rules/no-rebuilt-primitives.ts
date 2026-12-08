@@ -57,7 +57,7 @@ export const noRebuiltPrimitives = ratcheted<{
     const layer = overlay ?? (exists(OVERLAY) ? OVERLAY : "");
     return template.visitor({
       element(element) {
-        const { classProp, name, node, props, root } = element;
+        const { classProps, name, node, props, root } = element;
         const tag = name === root ? name : null;
         if (!tag || tag !== tag.toLowerCase()) {
           return;
@@ -81,21 +81,27 @@ export const noRebuiltPrimitives = ratcheted<{
             node,
           });
         }
-        if (!(layer && classProp) || tag === "output") {
+        if (!layer || tag === "output") {
           return;
         }
-        const utilities = new Set(
-          propClassStrings(classProp).flatMap(({ text }) =>
-            tokensOf(text).map(utilityOf),
+        const held = classProps.map((prop) => ({
+          prop,
+          utilities: new Set(
+            propClassStrings(prop).flatMap(({ text }) =>
+              tokensOf(text).map(utilityOf),
+            ),
           ),
+        }));
+        const handBuilt = held.find(
+          ({ utilities }) => utilities.has("fixed") && utilities.has("inset-0"),
         );
         const decorative =
-          utilities.has("pointer-events-none") ||
+          held.some(({ utilities }) => utilities.has("pointer-events-none")) ||
           props.some((prop) => prop.name === "aria-hidden");
-        if (utilities.has("fixed") && utilities.has("inset-0") && !decorative) {
+        if (handBuilt && !decorative) {
           report({
             message: `fixed inset-0 on <${tag}> builds an overlay by hand. Use ${layer}.`,
-            node: classProp.node,
+            node: handBuilt.prop.node,
           });
         }
       },

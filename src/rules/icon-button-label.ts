@@ -1,14 +1,19 @@
 import { cookedOf } from "../lib/ast.ts";
 import { importedFrom } from "../lib/paths.ts";
 import { ratcheted } from "../lib/ratchet.ts";
-import { type Prop, type TemplateElement, textProp } from "../lib/template.ts";
+import {
+  type TemplateElement,
+  textProp,
+  type ValuePart,
+  wholeValue,
+} from "../lib/template.ts";
 
 const INTERACTIVE = new Set(["a", "button", "summary"]);
 
 function isSilent(element: TemplateElement) {
   const hidden = element.props.find((prop) => prop.name === "aria-hidden");
   if (hidden) {
-    const { value } = hidden;
+    const value = wholeValue(hidden);
     const exposed =
       value?.kind === "text"
         ? value.text === "false"
@@ -22,14 +27,11 @@ function isSilent(element: TemplateElement) {
   return typeof as === "string" && !INTERACTIVE.has(as);
 }
 
-function isEmpty({ value: held }: Prop) {
-  if (held === undefined) {
-    return true;
+function isBlank(part: ValuePart) {
+  if (part.kind === "text") {
+    return part.text.trim() === "";
   }
-  if (held.kind === "text") {
-    return held.text.trim() === "";
-  }
-  const value = held.node;
+  const value = part.node;
   if (value.type === "Literal") {
     return typeof value.value !== "string" || value.value.trim() === "";
   }
@@ -76,9 +78,8 @@ export const iconButtonLabel = ratcheted<{
     const { collect, sources } = importedFrom(libraries, file, alias);
     const isIcon = (element: TemplateElement) =>
       icon.test(element.name) || sources.has(element.root ?? "");
-    return {
-      ImportDeclaration: collect,
-      ...template.visitor({
+    return template.visitor(
+      {
         element(element) {
           const { name } = element;
           if (!components.includes(name) || isSilent(element)) {
@@ -87,7 +88,10 @@ export const iconButtonLabel = ratcheted<{
           const given = element.props.filter((prop) =>
             labels.includes(prop.name ?? ""),
           );
-          if (element.spread || given.some((prop) => !isEmpty(prop))) {
+          if (
+            element.spread ||
+            given.some((prop) => !prop.value.every(isBlank))
+          ) {
             return;
           }
           const content = element
@@ -110,7 +114,8 @@ export const iconButtonLabel = ratcheted<{
             });
           }
         },
-      }),
-    };
+      },
+      { ImportDeclaration: collect },
+    );
   },
 );

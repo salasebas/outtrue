@@ -167,3 +167,16 @@ test("leaves a package whose name only starts like the primitives package", () =
 
   expect(result["src/app/page.tsx"]).toHaveLength(0);
 });
+
+test("reads every class prop of an element", () => {
+  const result = lint("layout-only-classname", {
+    "src/app/page.tsx":
+      'import Button from "@/design-system/components/button";\nexport default function Fixture() {\n  return (\n    <Button class="mt-2" className="bg-red-500">Save</Button>\n  );\n}\n',
+  });
+
+  expect(result["src/app/page.tsx"]).toHaveLength(1);
+
+  expect(result["src/app/page.tsx"]?.join("\n")).toContain(
+    "className on <Button>",
+  );
+});
