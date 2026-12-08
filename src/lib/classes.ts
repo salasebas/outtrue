@@ -1,7 +1,7 @@
 import {
   cookedOf,
-  declarationOf,
   declarationsOf,
+  definitionsOf,
   innerRange,
   isClassAttribute,
   nameOf,
@@ -222,7 +222,12 @@ export function classSites(
   const constantOf = (identifier: Node) => {
     const name = nameOf(identifier) ?? "";
     const constant = constants.get(name);
-    if (!constant || declarationOf(scopes, identifier)?.init !== constant) {
+    if (
+      !constant ||
+      !definitionsOf(scopes, identifier).some(
+        (definition) => definition.init === constant,
+      )
+    ) {
       return undefined;
     }
     constants.delete(name);

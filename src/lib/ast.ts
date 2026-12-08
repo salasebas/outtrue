@@ -55,10 +55,10 @@ export interface Scopes {
   getScope: (node: Node) => Scope;
 }
 
-export function declarationOf(scopes: Scopes, identifier: Node) {
+export function definitionsOf(scopes: Scopes, identifier: Node) {
   const name = nameOf(identifier);
   if (!name) {
-    return undefined;
+    return [];
   }
   for (
     let scope: Scope | null = scopes.getScope(identifier);
@@ -67,10 +67,10 @@ export function declarationOf(scopes: Scopes, identifier: Node) {
   ) {
     const variable = scope.set.get(name);
     if (variable) {
-      return variable.defs[0]?.node;
+      return variable.defs.map((definition) => definition.node);
     }
   }
-  return undefined;
+  return [];
 }
 
 export function valueNode(node: Node | undefined) {
