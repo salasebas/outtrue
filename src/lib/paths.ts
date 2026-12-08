@@ -131,7 +131,7 @@ export function packageRoot(cwd: string, filename: string, anchors: string[]) {
     : nearestPackage(top, folder, anchors);
 }
 
-export const SOURCE_FILE = /\.(?:tsx?|jsx?|svelte)$/;
+export const SOURCE_FILE = /\.(?:tsx?|jsx?|svelte|vue)$/;
 
 export function sourceFiles(cwd: string, folder: string): string[] {
   const root = join(cwd, folder);
@@ -187,7 +187,7 @@ export function importsThrough(statements: Node[], prefix: string) {
   });
 }
 
-const TEST_FILE = /\.(?:test|spec|stories)\.(?:[jt]sx?|svelte)$/;
+const TEST_FILE = /\.(?:test|spec|stories)\.(?:[jt]sx?|svelte|vue)$/;
 
 export function componentKey(file: string) {
   return posix

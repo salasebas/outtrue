@@ -32,6 +32,10 @@ const svelteParser = pathToFileURL(
   createRequire(import.meta.url).resolve("svelte-eslint-parser"),
 ).href;
 
+const vueParser = pathToFileURL(
+  createRequire(import.meta.url).resolve("vue-eslint-parser"),
+).href;
+
 interface Diagnostic {
   code: string;
   column: number;
@@ -214,6 +218,7 @@ export function eslint<Result>(fixture: Fixture, read: Read<Result>) {
       config: {
         "eslint.config.mjs": `import parser from ${JSON.stringify(parser)};
 import svelteParser from ${JSON.stringify(svelteParser)};
+import vueParser from ${JSON.stringify(vueParser)};
 import plugin from ${JSON.stringify(pathToFileURL(plugin).href)};
 
 export default [
@@ -230,7 +235,14 @@ export default [
     languageOptions: { parser: svelteParser, parserOptions: { parser } },
   },
   {
-    files: ["**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,svelte}"],
+    files: ["**/*.vue"],
+    languageOptions: {
+      parser: vueParser,
+      parserOptions: { ecmaFeatures: { jsx: true }, parser },
+    },
+  },
+  {
+    files: ["**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,svelte,vue}"],
     plugins: { "design-system": plugin },
     ...${JSON.stringify(enabled(fixture))},
   },

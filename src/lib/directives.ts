@@ -12,6 +12,7 @@ export interface Source {
   sourceCode: {
     getDisableDirectives: () => { directives: Directive[] };
     parserServices?: unknown;
+    text: string;
   };
 }
 

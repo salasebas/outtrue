@@ -1,5 +1,6 @@
 export interface Node {
   alternate?: Node;
+  argument?: Node;
   arguments?: Node[];
   attributes?: Node[];
   body?: Node[];
@@ -9,6 +10,7 @@ export interface Node {
   declaration?: Node;
   declare?: boolean;
   declarations?: Node[];
+  directive?: boolean;
   elements?: (Node | null)[];
   exported?: Node;
   exportKind?: string;
@@ -34,6 +36,7 @@ export interface Node {
   property?: Node;
   quasis?: Node[];
   range?: [number, number];
+  rawName?: string;
   right?: Node;
   source?: Node;
   specifiers?: Node[];

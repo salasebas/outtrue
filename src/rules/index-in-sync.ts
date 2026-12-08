@@ -15,14 +15,14 @@ function pascalCase(name: string) {
 function mentions(text: string, name: string) {
   const escaped = name.replaceAll(/[$()*+.?[\\\]^{|}]/g, "\\$&");
   return new RegExp(
-    `^\\s*[-*]\\s+(?:\\*\\*|__)?${escaped}[^\\w-]|\`(?:[\\w@.-]+/)*${escaped}(?:\\.(?:[jt]sx?|svelte))?\``,
+    `^\\s*[-*]\\s+(?:\\*\\*|__)?${escaped}[^\\w-]|\`(?:[\\w@.-]+/)*${escaped}(?:\\.(?:[jt]sx?|svelte|vue))?\``,
     "im",
   ).test(text);
 }
 
 const INDEX_ENTRY = /^\s*[-*]\s+[\w<*][^:`]*:\s.*`([\w@./-]+)`\s*$/;
 
-const FILE_ENTRY = /\/|\.(?:[jt]sx?|svelte)$/;
+const FILE_ENTRY = /\/|\.(?:[jt]sx?|svelte|vue)$/;
 
 const indexes = new Map<string, string>();
 

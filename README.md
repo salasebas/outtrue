@@ -191,6 +191,39 @@ export default defineConfig(
 
 The class rules read `class="..."`, `class={...}` and `class:name`. `eslint --fix` rewrites a class written as plain text or as a string in code. A value that mixes text and code, such as `class="px-2 {size}"`, is reported and not fixed, and so is a `class:` directive. In a mixed value the rules read only the classes written whole, so `mt-{size}` is left alone. A `.svelte` file in the `primitives` folder counts as a primitive. `closed-variants` and `no-boolean-variants` read the prop types in its `<script lang="ts">`, as they do in a `.tsx` file. `classname-passthrough` reads the props a function takes, so it does not check a `.svelte` component.
 
+### Vue
+
+The rules read the `<template>` of a `.vue` file under ESLint with `vue-eslint-parser` 10.0 or later. Oxlint lints only the `<script>` block of a `.vue` file.
+
+```sh
+npm i -D vue-eslint-parser
+```
+
+Give `defineConfig` in `eslint.config.mjs` a second config, for `.vue` files:
+
+```js
+import vueParser from "vue-eslint-parser";
+
+export default defineConfig(
+  {
+    files: ["**/*.{js,jsx,ts,tsx}"],
+    // the config above
+  },
+  {
+    files: ["**/*.vue"],
+    languageOptions: {
+      parser: vueParser,
+      parserOptions: { parser },
+    },
+    plugins: { "design-system": outtrue },
+    rules: outtrue.configs.recommended.rules,
+    settings: { "design-system": { primitives: "src/components/ui" } },
+  },
+);
+```
+
+The class rules read `class` and `:class` on the same tag, and `eslint --fix` rewrites both. A tag with a hyphen is read under the name the script imports, so `<base-button>` and `<BaseButton>` are the same component, and a message names it `<BaseButton>`. A `.vue` file in the `primitives` folder counts as a primitive. A class call such as `cn()` is read inside `:class` and in the script, and not inside another binding of the template. JSX in the `<script>` is read as it is in a `.tsx` file. As in a `.svelte` file, `closed-variants` and `no-boolean-variants` read the prop types in `<script lang="ts">`, and `classname-passthrough` does not check a `.vue` component.
+
 Releases are listed in [CHANGELOG.md](CHANGELOG.md).
 
 <a href="https://interfaces.dev/?utm_source=outtrue">

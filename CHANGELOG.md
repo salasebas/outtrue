@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The rules read the `<template>` of `.vue` files under ESLint with `vue-eslint-parser`: `class` and `:class`, the tags and their props. `<base-button>` is read as `BaseButton`. A `.vue` file in the `primitives` folder counts as a primitive, and `index-in-sync` accepts a line that names one. The README has the config. Oxlint still lints only the `<script>` block of a `.vue` file.
 - The rules read the markup of `.svelte` files under ESLint with `svelte-eslint-parser`: `class="..."`, `class={...}` and `class:name`, the tags and their props. A `.svelte` file in the `primitives` folder counts as a primitive, and `index-in-sync` accepts a line that names one. The README has the config. Oxlint still lints only the `<script>` block of a `.svelte` file.
 - `layout-only-classname`, `no-reach-in-selectors` and `no-rebuilt-primitives` read every class attribute of an element. On an element with both `class` and `className` they used to read only the first.
 

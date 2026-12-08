@@ -17,6 +17,7 @@ import {
 } from "./paths.ts";
 import { isSvelte, svelte } from "./svelte.ts";
 import { type Template } from "./template.ts";
+import { hasTemplateBody, vue } from "./vue.ts";
 
 interface Edit {
   range: [number, number];
@@ -114,9 +115,17 @@ function resolve(context: Context, home: string | undefined) {
       localFolder: (entry: string) => local(folderOf(entry, alias)),
       root,
       source,
-      template: isSvelte(context.sourceCode.parserServices) ? svelte : jsx,
+      template: templateOf(context),
     },
   };
+}
+
+function templateOf({ sourceCode }: Context): Template {
+  const services = sourceCode.parserServices;
+  if (isSvelte(services)) {
+    return svelte;
+  }
+  return hasTemplateBody(services) ? vue(services, sourceCode.text) : jsx;
 }
 
 function fromTop(node: Node): Node {
