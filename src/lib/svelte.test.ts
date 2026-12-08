@@ -170,7 +170,10 @@ test("trusts a composition that renders the children it was given", () => {
     "  <Select.Trigger />",
     "</Select.Root>",
     "<Select.Root>",
-    "  {@render children?.()}",
+    "  <div>{@render children?.()}</div>",
+    "</Select.Root>",
+    "<Select.Root>",
+    "  <slot />",
     "</Select.Root>",
     "",
   ].join("\n");

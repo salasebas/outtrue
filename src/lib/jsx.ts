@@ -8,6 +8,7 @@ import {
 import {
   chained,
   type Child,
+  isChildren,
   type Prop,
   type Template,
   type TemplateElement,
@@ -93,7 +94,7 @@ function readElement(node: Node | undefined) {
 export const jsx: Template = {
   isClassProp,
   statements: (program) => program.body ?? [],
-  visitor: ({ element, elementExit, expression, prop }, script = {}) =>
+  visitor: ({ element, elementExit, prop, slot }, script = {}) =>
     chained(script, {
       ...(element && {
         JSXElement(node: Node) {
@@ -111,16 +112,16 @@ export const jsx: Template = {
           }
         },
       }),
-      ...(expression && {
-        JSXExpressionContainer(node: Node) {
-          if (node.expression) {
-            expression(node.expression);
-          }
-        },
-      }),
       ...(prop && {
         JSXAttribute(node: Node) {
           prop(propOf(node));
+        },
+      }),
+      ...(slot && {
+        JSXExpressionContainer(node: Node) {
+          if (isChildren(node.expression)) {
+            slot();
+          }
         },
       }),
     }),

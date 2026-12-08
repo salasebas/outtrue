@@ -1,4 +1,3 @@
-import { nameOf, type Node } from "../lib/ast.ts";
 import { importedFrom } from "../lib/paths.ts";
 import { ratcheted } from "../lib/ratchet.ts";
 import { type TemplateElement } from "../lib/template.ts";
@@ -9,13 +8,6 @@ interface Composition {
   element: TemplateElement;
   missing: Part[];
   opaque: boolean;
-}
-
-function isChildrenExpression(node: Node | undefined) {
-  return (
-    (node?.type === "Identifier" && nameOf(node) === "children") ||
-    (node?.type === "MemberExpression" && nameOf(node.property) === "children")
-  );
 }
 
 function hidesParts(element: TemplateElement, family: Set<string>) {
@@ -98,11 +90,9 @@ export const completeComposition = ratcheted<{
             node: element.node,
           });
         },
-        expression(expression) {
-          if (isChildrenExpression(expression)) {
-            for (const composition of open) {
-              composition.opaque = true;
-            }
+        slot() {
+          for (const composition of open) {
+            composition.opaque = true;
           }
         },
       },

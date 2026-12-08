@@ -46,9 +46,9 @@ export interface TemplateElement {
 export interface TemplateVisitor {
   element?: (element: TemplateElement) => void;
   elementExit?: (element: TemplateElement) => void;
-  /** Each expression the template embeds, in props and in children. */
-  expression?: (expression: Node) => void;
   prop?: (prop: Prop) => void;
+  /** Each place the markup renders or hands on the content its user passes in: `{children}` in JSX, `{@render children()}` or `<slot>` in Svelte. */
+  slot?: () => void;
 }
 
 export interface Template {
@@ -74,18 +74,29 @@ export function tagRoot(node: Node | undefined): string | null {
   return node?.object ? tagRoot(node.object) : nameOf(node);
 }
 
-export function chained(first: Visitor, second: Visitor): Visitor {
-  const visitor = { ...first };
-  for (const [selector, handler] of Object.entries(second)) {
-    const earlier = first[selector];
-    visitor[selector] = earlier
-      ? (node) => {
-          earlier(node);
-          handler(node);
-        }
-      : handler;
+/** One visitor that runs them all. A selector that several handle runs each handler, in the order given. */
+export function chained(...visitors: Visitor[]): Visitor {
+  const joined: Visitor = {};
+  for (const visitor of visitors) {
+    for (const [selector, handler] of Object.entries(visitor)) {
+      const earlier = joined[selector];
+      joined[selector] = earlier
+        ? (node) => {
+            earlier(node);
+            handler(node);
+          }
+        : handler;
+    }
   }
-  return visitor;
+  return joined;
+}
+
+/** True for `children` and `props.children`, the content a component is given. */
+export function isChildren(node: Node | undefined) {
+  return (
+    (node?.type === "Identifier" && nameOf(node) === "children") ||
+    (node?.type === "MemberExpression" && nameOf(node.property) === "children")
+  );
 }
 
 /** The value when it is one part, as every JSX value is. */

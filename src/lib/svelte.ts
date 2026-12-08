@@ -2,6 +2,7 @@ import { nameOf, type Node } from "./ast.ts";
 import {
   chained,
   type Child,
+  isChildren,
   type Prop,
   tagName,
   tagRoot,
@@ -146,7 +147,7 @@ export const svelte: Template = {
     (program.body ?? []).flatMap((node) =>
       node.type === "SvelteScriptElement" ? (node.body ?? []) : [],
     ),
-  visitor: ({ element, elementExit, expression, prop }, script = {}) => {
+  visitor: ({ element, elementExit, prop, slot }, script = {}) => {
     const visitProp =
       prop &&
       ((node: Node) => {
@@ -156,7 +157,8 @@ export const svelte: Template = {
         }
       });
     return chained(
-      chained(script, {
+      script,
+      {
         ...(element && {
           SvelteElement(node: Node) {
             const found = read(node);
@@ -173,31 +175,36 @@ export const svelte: Template = {
             }
           },
         }),
-        ...(expression && {
-          SvelteMustacheTag(node: Node) {
-            if (node.expression) {
-              expression(node.expression);
-            }
-          },
-          SvelteRenderTag(node: Node) {
-            const rendered = renderedOf(node);
-            if (rendered) {
-              expression(rendered);
-            }
-          },
-          SvelteShorthandAttribute(node: Node) {
-            const held = propOf(node)?.value[0];
-            if (held?.kind === "expression") {
-              expression(held.node);
-            }
-          },
-        }),
-      }),
+      },
       visitProp
         ? {
             SvelteAttribute: visitProp,
             SvelteDirective: visitProp,
             SvelteShorthandAttribute: visitProp,
+          }
+        : {},
+      slot
+        ? {
+            SvelteElement(node: Node) {
+              if (read(node)?.name === "slot") {
+                slot();
+              }
+            },
+            SvelteMustacheTag(node: Node) {
+              if (isChildren(node.expression)) {
+                slot();
+              }
+            },
+            SvelteRenderTag(node: Node) {
+              if (isChildren(renderedOf(node))) {
+                slot();
+              }
+            },
+            SvelteShorthandAttribute(node: Node) {
+              if (isChildren(node.key)) {
+                slot();
+              }
+            },
           }
         : {},
     );
