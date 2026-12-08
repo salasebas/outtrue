@@ -137,6 +137,35 @@ test("fixes the classes cva is given and leaves a variant key alone", () => {
   ).toContain('cva("p-1", {\n  variants: { spacing: { "p-[4px]": "m-2" } },');
 });
 
+test("reads the key of a class object and leaves its condition alone", () => {
+  const code =
+    'import { cn } from "@/lib/utils";\n\nexport default function Fixture({ sizes }: { sizes: string[] }) {\n  return (\n    <div className={cn({ selected: sizes.includes("w-[16px]"), "h-[44px]": sizes.length > 0 })} />\n  );\n}\n';
+
+  expect(
+    lint("no-raw-values", { "src/app/page.tsx": code })["src/app/page.tsx"],
+  ).toStrictEqual([
+    "h-[44px] hardcodes a length. 44px is h-11 on the spacing scale.",
+  ]);
+
+  expect(fixed("no-raw-values", code)).toBe(code);
+});
+
+test("reads the class values of a tailwind-variants config", () => {
+  const result = lint(
+    "no-raw-values",
+    {
+      "src/app/page.tsx":
+        'import { tv } from "tailwind-variants";\n\nconst card = tv({\n  slots: { base: "p-[16px]", title: "text-lg" },\n  compoundSlots: [{ slots: ["title"], class: "mt-[8px]" }],\n});\n\nexport default function Fixture() {\n  return <div className={card().base()} />;\n}\n',
+    },
+    { functions: ["tv"] },
+  );
+
+  expect(result["src/app/page.tsx"]).toStrictEqual([
+    "p-[16px] hardcodes a length. 16px is p-4 on the spacing scale.",
+    "mt-[8px] hardcodes a length. 8px is mt-2 on the spacing scale.",
+  ]);
+});
+
 test("reports a constant other code can read and leaves it for a person to rewrite", () => {
   const code =
     'const SIZES = { small: "p-[8px]" };\n\nexport default function Fixture({ size }: { size: "small" }) {\n  return <div className={SIZES[size]} data-size={SIZES.small} />;\n}\n';

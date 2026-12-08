@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- In a class object such as `cn({ selected: condition })`, the class rules read only the key. The value is a condition, so a string inside it, such as the argument of `sizes.includes("w-[16px]")`, is no longer reported, and `--fix` no longer rewrites it. The class values of a `cva` or `tv` config are still read.
+
 ## 0.7.0
 
 2026-12-06

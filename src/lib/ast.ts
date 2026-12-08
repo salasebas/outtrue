@@ -5,6 +5,7 @@ export interface Node {
   body?: Node[];
   callee?: Node;
   children?: Node[];
+  computed?: boolean;
   consequent?: Node;
   declaration?: Node;
   declare?: boolean;

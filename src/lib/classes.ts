@@ -72,13 +72,31 @@ export function moduleConstants(program: Node) {
   return constants;
 }
 
+const VARIANT_CONFIG_KEYS = new Set([
+  "base",
+  "compoundSlots",
+  "compoundVariants",
+  "defaultVariants",
+  "slots",
+  "variants",
+]);
+
+function isVariantConfig(object: Node) {
+  return (object.properties ?? []).some(
+    (property) =>
+      !property.computed && VARIANT_CONFIG_KEYS.has(nameOf(property.key) ?? ""),
+  );
+}
+
+type Reading = "class" | "lookup" | "constant";
+
 export function classStrings(
   node: Node | null | undefined,
   constants?: Map<string, Node>,
-  calls = true,
+  reading: Reading = "class",
 ): ClassString[] {
   const each = (child: Node | null | undefined) =>
-    classStrings(child, constants, calls);
+    classStrings(child, constants, reading);
   if (!node) {
     return [];
   }
@@ -101,7 +119,11 @@ export function classStrings(
       return each(node.expression);
     }
     case "CallExpression": {
-      return calls ? (node.arguments ?? []).flatMap(each) : [];
+      return reading === "constant"
+        ? []
+        : (node.arguments ?? []).flatMap((argument) =>
+            classStrings(argument, constants),
+          );
     }
     case "ConditionalExpression": {
       return [...each(node.consequent), ...each(node.alternate)];
@@ -113,8 +135,15 @@ export function classStrings(
       return (node.elements ?? []).flatMap(each);
     }
     case "ObjectExpression": {
-      return (node.properties ?? []).flatMap((property) =>
-        lock(each(property.key)).concat(each(valueNode(property))),
+      const properties = node.properties ?? [];
+      if (reading === "class" && !isVariantConfig(node)) {
+        return lock(properties.flatMap((property) => each(property.key)));
+      }
+      const values = reading === "constant" ? "constant" : "lookup";
+      return properties.flatMap((property) =>
+        lock(each(property.key)).concat(
+          classStrings(valueNode(property), constants, values),
+        ),
       );
     }
     case "MemberExpression": {
@@ -124,7 +153,7 @@ export function classStrings(
       const name = nameOf(node) ?? "";
       const constant = constants?.get(name);
       constants?.delete(name);
-      return lock(classStrings(constant, constants, false));
+      return lock(classStrings(constant, constants, "constant"));
     }
     default: {
       return [];
